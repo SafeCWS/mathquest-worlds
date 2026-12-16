@@ -5,7 +5,7 @@
 // reason about migrations explicitly. The pre-Phase-3 store used Zustand's
 // `version: 1` field with no real migration body, which meant any future shape
 // change risked silently dropping fields on an existing kid's saved character
-// (Tina has been playing — losing her name + skin tone + hair would be a real
+// (kids are already playing — losing a name + skin tone + hair would be a real
 // regression).
 //
 // Strategy:

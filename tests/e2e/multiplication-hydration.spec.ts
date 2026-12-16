@@ -24,7 +24,7 @@ const CHARACTER_BLOB = JSON.stringify({
     schemaVersion: 2,
     updatedAt: Date.now(),
     hasCreatedCharacter: true,
-    characterName: 'Tina',
+    characterName: 'Tester',
     avatarStyle: 'explorer',
     primaryColor: '#4A90D9',
     bodyType: 'body-2',

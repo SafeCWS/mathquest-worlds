@@ -13,9 +13,9 @@ function seeded(seed: number) {
 
 const LEVELS: BigLevel[] = [1, 2, 3]
 const BANNED_WORDS = ['dollar', 'dollars', 'cent', 'cents', 'year', 'years', 'old', 'age', 'ages', 'birthday', 'price', 'cost', 'pay', 'money', 'coin', 'coins']
-const NAMES = ['Tina', 'Sam', 'Max', 'Mia', 'Emma', 'Liam', 'Noah', 'Ava', 'Ben', 'Lily', 'Leo', 'Zoe', 'Jack', 'Anna',
+const NAMES = ['Sam', 'Max', 'Mia', 'Emma', 'Liam', 'Noah', 'Ava', 'Ben', 'Lily', 'Leo', 'Zoe', 'Jack', 'Anna',
   'Lucas', 'Sofia', 'Mateo', 'Maria', 'Jose', 'Luis', 'Ana', 'Eli', 'Ella', 'Owen', 'Ruby', 'Tom', 'Kim', 'Abeni', 'Lorie', 'Fabien']
-const ALLOWED_CAPS = new Set(['How', 'The'])
+const ALLOWED_CAPS = new Set(['How', 'The', 'Pick', 'Break'])
 
 /** Every (problem, theme, template, distractor on/off) in every level's deck. */
 function* everyStory(): Generator<{ level: BigLevel; story: Story }> {
@@ -95,9 +95,10 @@ test('no money, no ages, no human names (L192)', () => {
       assert.ok(!t.includes('$') && !t.includes('¢'), t)
       for (const w of BANNED_WORDS) assert.ok(!new RegExp(`\\b${w}\\b`, 'i').test(t), `"${w}" in: ${t}`)
       for (const name of NAMES) assert.ok(!new RegExp(`\\b${name}\\b`).test(t), `"${name}" in: ${t}`)
+      // Any capitalised word must be a sentence start from a tiny allowlist, so no name gets in,
+      // listed above or not.
+      for (const w of t.match(/\b[A-Z][a-z]+\b/g) ?? []) assert.ok(ALLOWED_CAPS.has(w), `"${w}" in: ${t}`)
     }
-    // Any capitalised word in the story must be a sentence start from a tiny allowlist.
-    for (const w of s.text.match(/\b[A-Z][a-z]+\b/g) ?? []) assert.ok(ALLOWED_CAPS.has(w), `"${w}" in: ${s.text}`)
   }
 })
 

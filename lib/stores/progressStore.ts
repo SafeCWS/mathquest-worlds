@@ -16,7 +16,7 @@ import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } 
 //     (3 modules × 3 questions each, 70% pass = 6+ correct per round × 3)
 //
 // `PASS_THRESHOLD` defines what "successful" means for a single round. 70%
-// is generous on purpose — Tina at age 6-10 is still calibrating, and the
+// is generous on purpose — a child of 6-10 is still calibrating, and the
 // prime directive is forgiveness. Anything ≥ 70% counts toward the pip;
 // anything below just doesn't fill one (it never decrements).
 export const GAMES_TO_UNLOCK = 3 as const
