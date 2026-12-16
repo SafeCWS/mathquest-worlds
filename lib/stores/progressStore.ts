@@ -234,12 +234,7 @@ export const useProgressStore = create<ProgressState>()(
             }
           }
         }))
-
-        // Add stars only if better than before
-        if (!current || stars > current.starsEarned) {
-          const diff = stars - (current?.starsEarned || 0)
-          get().addStars(diff)
-        }
+        // The round's stars are added once, by the game page's own addStars() call.
       },
 
       markLevelComplete: (levelId) => {
