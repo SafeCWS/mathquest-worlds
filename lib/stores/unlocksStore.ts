@@ -1,6 +1,8 @@
 // Unlocks tracking store
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { safeJSONStorage } from './safeStorage'
+import { count, listOf, mergeSaved, shape, text, type Clean } from './savedState'
 
 export interface UnlockNotification {
   id: string
@@ -75,6 +77,19 @@ const getAllItems = (): CharacterItem[] => [
   ...PETS,
   ...EFFECTS
 ]
+
+/** How each saved field is checked on load. Fields not listed are kept as saved. */
+const cleanUnlocks: { [K in keyof UnlocksState]?: Clean<UnlocksState[K]> } = {
+  unlockedItems: listOf(text),
+  pendingUnlocks: listOf(shape<UnlockNotification>((v, key) => ({
+    id: text(v.id, key) ?? '',
+    type: v.type === 'item' || v.type === 'world' ? v.type : 'achievement',
+    itemId: text(v.itemId, key) ?? '',
+    itemName: text(v.itemName, key) ?? '',
+    timestamp: count(v.timestamp, key) ?? 0,
+  }))),
+  achievements: listOf(text),
+}
 
 export const useUnlocksStore = create<UnlocksState>()(
   persist(
@@ -357,9 +372,13 @@ export const useUnlocksStore = create<UnlocksState>()(
     }),
     {
       name: 'mathquest-unlocks',
-      version: 1,
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true)
+      version: 1, // do not raise: see savedState.ts
+      storage: safeJSONStorage<UnlocksState>(),
+      migrate: (persisted) => persisted as UnlocksState,
+      merge: (persisted, current) => mergeSaved(persisted, current, cleanUnlocks),
+      // Success AND error. `initial` (not useUnlocksStore): the first hydrate runs inside create().
+      onRehydrateStorage: (initial) => () => {
+        initial.setHasHydrated(true)
       }
     }
   )
