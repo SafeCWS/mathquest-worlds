@@ -2,6 +2,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { LEVELS } from '@/lib/constants/levels'
+import { safeJSONStorage } from './safeStorage'
+import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } from './savedState'
 
 // Phase 4.1 — level gate tuning constants.
 //
@@ -116,6 +118,45 @@ export interface ProgressState {
 }
 
 const getDateString = () => new Date().toISOString().split('T')[0]
+
+const fraction: Clean<number> = (v) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : undefined
+
+const skillLevel: Clean<ProgressState['skillLevel']> = (v) =>
+  v === 'beginner' || v === 'intermediate' || v === 'advanced' ? v : undefined
+
+/** How each saved field is checked on load. Fields not listed are kept as saved. */
+const cleanProgress: { [K in keyof ProgressState]?: Clean<ProgressState[K]> } = {
+  totalStars: count,
+  currentStreak: count,
+  longestStreak: count,
+  lastPlayDate: orNull(text),
+  moduleProgress: recordOf(shape<ModuleProgress>((v, key) => ({
+    levelId: count(v.levelId, key) ?? (Number(key.split('-')[0]) || 0),
+    moduleId: count(v.moduleId, key) ?? (Number(key.split('-')[1]) || 0),
+    completed: v.completed === true,
+    starsEarned: count(v.starsEarned, key) ?? 0,
+    bestScore: count(v.bestScore, key) ?? 0,
+    attempts: count(v.attempts, key) ?? 0,
+  }))),
+  completedLevels: listOf(count),
+  levelGateProgress: recordOf(shape<LevelGateProgress>((v, key) => ({
+    levelId: count(v.levelId, key) ?? (Number(key) || 0),
+    gamesCompleted: count(v.gamesCompleted, key) ?? 0,
+    bestScorePct: fraction(v.bestScorePct, key) ?? 0,
+    lastPlayedAt: count(v.lastPlayedAt, key) ?? 0,
+  }))),
+  questionsAnsweredToday: count,
+  correctAnswersToday: count,
+  diagnosticResult: orNull(shape<DiagnosticResult>((v, key) => ({
+    completed: v.completed === true,
+    correctAnswers: count(v.correctAnswers, key) ?? 0,
+    totalQuestions: count(v.totalQuestions, key) ?? 0,
+    skillLevel: skillLevel(v.skillLevel, key) ?? 'beginner',
+    completedAt: text(v.completedAt, key) ?? null,
+  }))),
+  skillLevel,
+}
 
 export const useProgressStore = create<ProgressState>()(
   persist(
@@ -336,13 +377,18 @@ export const useProgressStore = create<ProgressState>()(
     }),
     {
       name: 'mathquest-progress',
-      // Bumped to v2 with Phase 4.1: adds `levelGateProgress` field. We
-      // don't need a migration body — Zustand merges the persisted blob
-      // over the initializer, so any pre-v2 saves just inherit the empty
-      // {} default for the new field. Legacy `version: 1` saves auto-bump.
+      // v2 (Phase 4.1) added `levelGateProgress`. Do NOT raise this number: builds up to
+      // 7926834 have no `migrate`, and zustand then DROPS a save whose version differs instead
+      // of merging it, so a raise followed by a rollback would erase a child's stars.
       version: 2,
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true)
+      storage: safeJSONStorage<ProgressState>(),
+      // Any other saved version (older OR newer): keep it as is; merge() checks every field
+      // and fills in the ones it lacks.
+      migrate: (persisted) => persisted as ProgressState,
+      merge: (persisted, current) => mergeSaved(persisted, current, cleanProgress),
+      // Success AND error. `initial` (not useProgressStore): the first hydrate runs inside create().
+      onRehydrateStorage: (initial) => () => {
+        initial.setHasHydrated(true)
       }
     }
   )

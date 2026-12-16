@@ -2,6 +2,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { WORLDS, World, isWorldUnlocked, getWorldById } from '@/lib/constants/worlds'
+import { safeJSONStorage } from './safeStorage'
+import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } from './savedState'
 
 export interface WorldProgress {
   worldId: string
@@ -32,6 +34,19 @@ export interface WorldState {
   getAvailableWorlds: (totalStars: number) => World[]
   clearNewlyUnlockedWorld: () => void
   resetWorldProgress: () => void
+}
+
+/** How each saved field is checked on load. Fields not listed are kept as saved. */
+const cleanWorlds: { [K in keyof WorldState]?: Clean<WorldState[K]> } = {
+  currentWorldId: text,
+  worldProgress: recordOf(shape<WorldProgress>((v, key) => ({
+    worldId: text(v.worldId, key) ?? key,
+    levelsCompleted: listOf(count)(v.levelsCompleted, key) ?? [],
+    totalStarsInWorld: count(v.totalStarsInWorld, key) ?? 0,
+    fullyCompleted: v.fullyCompleted === true,
+  }))),
+  unlockedWorlds: listOf(text),
+  newlyUnlockedWorld: orNull(text),
 }
 
 export const useWorldStore = create<WorldState>()(
@@ -155,7 +170,10 @@ export const useWorldStore = create<WorldState>()(
     }),
     {
       name: 'mathquest-worlds',
-      version: 1
+      version: 1, // do not raise: see savedState.ts
+      storage: safeJSONStorage<WorldState>(),
+      migrate: (persisted) => persisted as WorldState,
+      merge: (persisted, current) => mergeSaved(persisted, current, cleanWorlds)
     }
   )
 )
