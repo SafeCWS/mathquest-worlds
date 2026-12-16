@@ -7,6 +7,7 @@ import {
   getTodaysChallengeId,
   isNewChallenge
 } from "@/lib/dailyChallenges"
+import { dayKey, whenWas } from "@/lib/utils/localDay"
 
 export interface DailyChallengeProgress {
   questionsAnswered: number
@@ -42,8 +43,6 @@ export interface DailyChallengeState {
   resetDailyProgress: () => void
 }
 
-const getDateString = () => new Date().toISOString().split('T')[0]
-
 const initialProgress: DailyChallengeProgress = {
   questionsAnswered: 0,
   correctAnswers: 0,
@@ -65,15 +64,14 @@ export const useDailyChallengeStore = create<DailyChallengeState>()(
       showCelebration: false,
 
       refreshChallenge: (skillLevel) => {
-        const today = getDateString()
         const { lastRefreshDate, lastChallengeId } = get()
 
-        if (lastRefreshDate !== today || isNewChallenge(lastChallengeId)) {
+        if (whenWas(lastRefreshDate) !== 'today' || isNewChallenge(lastChallengeId)) {
           const challenge = generateDailyChallenge(new Date(), skillLevel)
           set({
             currentChallenge: challenge,
             lastChallengeId: challenge.id,
-            lastRefreshDate: today,
+            lastRefreshDate: dayKey(),
             isCompleted: false,
             completedAt: null,
             progress: initialProgress,

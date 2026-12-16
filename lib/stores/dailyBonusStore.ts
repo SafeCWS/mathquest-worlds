@@ -1,6 +1,7 @@
 // Daily Bonus state store with localStorage persistence
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { dayKey, whenWas } from '@/lib/utils/localDay'
 
 interface DailyBonusState {
   // Tracking
@@ -17,14 +18,6 @@ interface DailyBonusState {
   resetDailyBonus: () => void
 }
 
-const getDateString = () => new Date().toISOString().split('T')[0]
-
-const getYesterdayString = () => {
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-  return yesterday.toISOString().split('T')[0]
-}
-
 // Bonus stars increase with consecutive days (max 5 stars)
 const calculateBonusStars = (consecutiveDays: number): number => {
   return Math.min(1 + Math.floor(consecutiveDays / 3), 5)
@@ -39,12 +32,11 @@ export const useDailyBonusStore = create<DailyBonusState>()(
       totalBonusStarsEarned: 0,
 
       checkDailyBonus: () => {
-        const today = getDateString()
-        const yesterday = getYesterdayString()
         const { lastLoginDate, consecutiveDays } = get()
+        const lastLogin = whenWas(lastLoginDate)
 
         // Same day - no new bonus
-        if (lastLoginDate === today) {
+        if (lastLogin === 'today') {
           return {
             isNewDay: false,
             bonusStars: 0,
@@ -54,7 +46,7 @@ export const useDailyBonusStore = create<DailyBonusState>()(
 
         // Calculate new consecutive days
         let newConsecutiveDays = 1
-        if (lastLoginDate === yesterday) {
+        if (lastLogin === 'yesterday') {
           // Played yesterday - continue streak
           newConsecutiveDays = consecutiveDays + 1
         }
@@ -70,25 +62,24 @@ export const useDailyBonusStore = create<DailyBonusState>()(
       },
 
       claimDailyBonus: () => {
-        const today = getDateString()
         const { lastLoginDate, consecutiveDays, hasClaimedToday } = get()
+        const lastLogin = whenWas(lastLoginDate)
 
         // Already claimed today
-        if (hasClaimedToday && lastLoginDate === today) {
+        if (hasClaimedToday && lastLogin === 'today') {
           return 0
         }
 
-        const yesterday = getYesterdayString()
         let newConsecutiveDays = 1
 
-        if (lastLoginDate === yesterday) {
+        if (lastLogin === 'yesterday') {
           newConsecutiveDays = consecutiveDays + 1
         }
 
         const bonusStars = calculateBonusStars(newConsecutiveDays)
 
         set({
-          lastLoginDate: today,
+          lastLoginDate: dayKey(),
           consecutiveDays: newConsecutiveDays,
           hasClaimedToday: true,
           totalBonusStarsEarned: get().totalBonusStarsEarned + bonusStars
@@ -98,11 +89,10 @@ export const useDailyBonusStore = create<DailyBonusState>()(
       },
 
       isDailyBonusAvailable: () => {
-        const today = getDateString()
         const { lastLoginDate, hasClaimedToday } = get()
 
         // New day = bonus available
-        if (lastLoginDate !== today) {
+        if (whenWas(lastLoginDate) !== 'today') {
           return true
         }
 
@@ -111,14 +101,13 @@ export const useDailyBonusStore = create<DailyBonusState>()(
       },
 
       getConsecutiveDays: () => {
-        const today = getDateString()
-        const yesterday = getYesterdayString()
         const { lastLoginDate, consecutiveDays } = get()
+        const lastLogin = whenWas(lastLoginDate)
 
-        if (lastLoginDate === today) {
+        if (lastLogin === 'today') {
           return consecutiveDays
         }
-        if (lastLoginDate === yesterday) {
+        if (lastLogin === 'yesterday') {
           return consecutiveDays + 1
         }
         return 1 // Starting fresh

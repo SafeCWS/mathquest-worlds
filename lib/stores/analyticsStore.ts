@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
+import { dayKey } from '@/lib/utils/localDay'
 
 export interface SessionRecord {
   id: string
@@ -64,7 +65,7 @@ export interface AnalyticsState {
 }
 
 const genId = () => `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`
-const getDate = (ts: number) => new Date(ts).toISOString().split('T')[0]
+const getDate = (ts: number) => dayKey(new Date(ts))
 // getStrengths() / getAreasForPractice() return raw operation IDs (e.g. 'addition').
 // The UI layer maps these to localized labels via t(`operationLabels.${id}`).
 // Keeps the store locale-agnostic — see app/parent/page.tsx render sites.

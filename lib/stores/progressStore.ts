@@ -2,6 +2,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { LEVELS } from '@/lib/constants/levels'
+import { dayKey, whenWas } from '@/lib/utils/localDay'
 import { safeJSONStorage } from './safeStorage'
 import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } from './savedState'
 
@@ -117,8 +118,6 @@ export interface ProgressState {
   pipsForLevel: (levelId: number) => number
 }
 
-const getDateString = () => new Date().toISOString().split('T')[0]
-
 const fraction: Clean<number> = (v) =>
   typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : undefined
 
@@ -180,19 +179,16 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       updateStreak: () => {
-        const today = getDateString()
+        const today = dayKey()
         const { lastPlayDate, currentStreak, longestStreak } = get()
+        const lastPlayed = whenWas(lastPlayDate)
 
-        if (lastPlayDate === today) {
+        if (lastPlayed === 'today') {
           // Already played today, no change
           return
         }
 
-        const yesterday = new Date()
-        yesterday.setDate(yesterday.getDate() - 1)
-        const yesterdayString = yesterday.toISOString().split('T')[0]
-
-        if (lastPlayDate === yesterdayString) {
+        if (lastPlayed === 'yesterday') {
           // Played yesterday, increment streak
           const newStreak = currentStreak + 1
           set({
@@ -203,7 +199,7 @@ export const useProgressStore = create<ProgressState>()(
             correctAnswersToday: 0
           })
         } else {
-          // Missed a day, reset streak
+          // Missed a day (or the saved date came from a wrong clock), reset streak
           set({
             currentStreak: 1,
             lastPlayDate: today,
