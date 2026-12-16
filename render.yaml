@@ -23,9 +23,10 @@ services:
       # at service creation and never sync from the yaml." This makes
       # Render FAIL FAST if any of these are unset, instead of NextAuth
       # silently breaking at first login attempt.
-      # Values fed from Keychain:
+      # AUTH_SECRET is fed from Keychain:
       #   security find-generic-password -a mathquest-worlds -s auth-secret -w
-      #   security find-generic-password -a mathquest-worlds -s simple-auth-users-json -w
+      # SIMPLE_AUTH_USERS has no Keychain copy: the live Render value is the
+      # only one, so append to it and never overwrite it.
       - key: AUTH_SECRET
         sync: false
       # SIMPLE_AUTH_USERS is a JSON array of {email} objects — the family
