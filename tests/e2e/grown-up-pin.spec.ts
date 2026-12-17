@@ -4,6 +4,7 @@
  */
 import { test, expect } from './silence'
 import type { Page } from '@playwright/test'
+import { E2E_OTP_CODE } from '../../playwright.config'
 import { signIn, typePin } from './signIn'
 
 const savedPin = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mathquest-grownup-pin') ?? 'null')?.salt ?? null)
@@ -84,6 +85,29 @@ test.describe('the first PIN page is left while something is still under way', (
       expect(await savedPin(page)).toBeNull()
     })
   }
+})
+
+test('a grown-up replaces the PIN with a new code, and may read that code in another app', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.waitForTimeout(61_000) // one code a minute for an address
+  await page.goto('/grownups/code')
+  const before = await savedPin(page)
+  await page.getByTestId('send-code').click({ timeout: 30_000 })
+  await expect(page.getByTestId('code-screen')).toBeVisible({ timeout: 30_000 })
+  await toBackground(page)
+  await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
+  await page.getByTestId('code').fill(E2E_OTP_CODE)
+  await page.getByTestId('code-go').click()
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 30_000 })
+  await tryToSet(page, '5938')
+  await expect(page.getByTestId('grown-menu')).toBeVisible({ timeout: 30_000 })
+  expect(await savedPin(page)).not.toBe(before)
+  await page.reload() // locked again: only the new PIN opens it
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 30_000 })
+  await typePin(page)
+  await expect(page.getByTestId('pin-note')).toBeVisible({ timeout: 15_000 })
+  await typePin(page, '5938')
+  await expect(page.getByTestId('grown-menu')).toBeVisible({ timeout: 15_000 })
 })
 
 test('with a PIN set and no internet right after the sign-in, the code still cannot replace it', async ({ page }) => {
