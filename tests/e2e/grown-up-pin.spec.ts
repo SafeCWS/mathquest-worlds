@@ -245,7 +245,7 @@ test('the grown-up area locks after two minutes without a touch, not before', as
   await unlock(page)
   await page.clock.runFor(110_000)
   await expect(page.getByTestId('grown-menu')).toBeVisible()
-  await page.getByTestId('grown-menu').click({ position: { x: 2, y: 2 } })
+  await page.getByTestId('grown-menu').click({ position: { x: 8, y: 60 } }) // the empty edge of the card, below its round corner
   await page.clock.runFor(110_000)
   await expect(page.getByTestId('grown-menu')).toBeVisible()
   await page.clock.runFor(11_000)
