@@ -20,20 +20,23 @@ async function pad(page: Page, n: number) {
   await area.getByRole('button', { name: 'Check my answer' }).tap()
 }
 
-test('existing KidButtons fire on tap: home → create-character → back home', async ({ page }) => {
+test('3D screens by taps: home → map → game → leave; /create-character opens the wardrobe', async ({ page }) => {
+  test.setTimeout(90_000)
   await page.goto('/')
-  const start = page.getByRole('button', { name: 'Start your adventure' })
-  await expect(start).toBeVisible({ timeout: 20_000 })
+  await expect(page.getByTestId('stats')).toBeVisible({ timeout: 30_000 })
   await noSidewaysScroll(page)
-  const color = await start.evaluate((el) => getComputedStyle(el).color)
-  expect(color).toBe('rgb(26, 26, 46)') // --space-primary #1A1A2E — dark text on yellow
-  await start.tap()
-  await expect(page).toHaveURL(/\/create-character$/)
-  await expect(page.getByRole('button', { name: 'Surprise me with a random character' })).toBeVisible({ timeout: 20_000 })
+  await page.goto('/worlds/jungle')
+  await page.getByTestId('play').tap({ timeout: 30_000 })
+  await expect(page.getByTestId('sum')).toBeVisible({ timeout: 30_000 })
   await noSidewaysScroll(page)
-  await page.getByRole('button', { name: 'Surprise me with a random character' }).tap()
-  await page.getByRole('button', { name: 'Back to home' }).tap()
-  await expect(page).toHaveURL(/\/$/)
+  await page.getByTestId('leave').tap()
+  await page.getByTestId('leave-yes').tap()
+  await expect(page).toHaveURL(/\/$/, { timeout: 30_000 })
+  await page.goto('/create-character')
+  await expect(page.getByTestId('wardrobe')).toBeVisible({ timeout: 30_000 })
+  await noSidewaysScroll(page)
+  await page.getByTestId('back').tap()
+  await expect(page).toHaveURL(/\/$/, { timeout: 30_000 })
 })
 
 test('new and touched screens: no sideways scroll at 390 px', async ({ page }) => {

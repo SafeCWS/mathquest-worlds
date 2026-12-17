@@ -41,9 +41,8 @@ test.describe('smoke — basic routing + render health', () => {
 
     await page.goto('/login')
 
-    // The hardcoded brand h1 is the most stable anchor — it's not behind a
-    // translation key and it doesn't change on every UX iteration.
-    await expect(page.getByRole('heading', { name: 'MathQuest Worlds' })).toBeVisible()
+    // The brand name stands in the top bar; the heading says whose sign-in it is.
+    await expect(page.getByText('MathQuest Worlds', { exact: true })).toBeVisible()
 
     // Step 1 of the email-code sign-in (2026-10-22): an email field and no
     // password field. Type-based selectors, because labels go through next-intl.

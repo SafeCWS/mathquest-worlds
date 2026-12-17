@@ -1,5 +1,5 @@
 /**
- * OTP sign-in UI e2e — approved G1.5 prototype (2026-10-22).
+ * Sign-in screen e2e, approved design of 2026-12-17.
  *
  * UI-only: /api/otp/request and the next-auth credentials round-trip are stubbed
  * with route interception, so this spec proves the screen honours the contract:
@@ -12,7 +12,6 @@ import { test, expect } from './silence'
 import type { Page, Route } from '@playwright/test'
 
 const EMAIL = 'parent@example.com'
-const INVALID = "That code didn't work — check your email or get a new code."
 
 type Verdict = 'ok' | 'invalid'
 
@@ -38,85 +37,61 @@ async function stubAuth(page: Page, verdicts: Verdict[]) {
   return { requests, posted }
 }
 
-async function toCodeStep(page: Page) {
-  await page.goto('/login')
-  await page.locator('input[type=email]').fill(EMAIL)
-  await page.getByRole('button', { name: 'Send my code' }).click()
+async function toCodeStep(page: Page, at = '/login') {
+  await page.goto(at)
+  await page.getByTestId('email').fill(EMAIL)
+  await page.getByTestId('login-go').click()
   await expect(page.locator('[data-step=code]')).toBeVisible()
 }
-
-async function typeCode(page: Page, code: string) {
-  const boxes = page.locator('input[inputmode=numeric]')
-  for (let i = 0; i < code.length; i++) await boxes.nth(i).pressSequentially(code[i])
+async function sendTyped(page: Page, code: string) {
+  await page.getByTestId('code').fill(code)
+  await page.getByTestId('login-go').click()
 }
 
 test.describe('/login — email code sign-in', () => {
   // This screen is used logged out; drop the session the setup project saved.
   test.use({ storageState: { cookies: [], origins: [] } })
 
-  test('step 1 → step 2: six numeric boxes, one-time-code autofill, resend countdown, no prototype banner', async ({ page }) => {
+  test('email step → code step: no password, one-time-code autofill, resend countdown, says nothing about who is on the list', async ({ page }) => {
     const { requests } = await stubAuth(page, [])
     await page.goto('/login')
-    await expect(page.getByRole('heading', { name: 'MathQuest Worlds' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Grown-up sign-in' })).toBeVisible()
     await expect(page.locator('input[type=password]')).toHaveCount(0)
-    await page.locator('input[type=email]').fill(EMAIL)
-    await page.getByRole('button', { name: 'Send my code' }).click()
-
-    await expect(page.locator('[data-step=code]')).toBeVisible()
+    await toCodeStep(page)
     expect(requests).toEqual([{ email: EMAIL }])
-    const boxes = page.locator('input[inputmode=numeric]')
-    await expect(boxes).toHaveCount(6)
-    await expect(page.locator('input[autocomplete=one-time-code]')).toHaveCount(1)
-    await expect(page.getByTestId('login-notice')).toHaveText('If that email is on the family list, a code is on its way.')
-    await expect(page.getByText(`Check the inbox for ${EMAIL}`)).toBeVisible()
-    await expect(page.getByRole('button', { name: /Resend code in \d+ s/ })).toBeDisabled()
-    await expect(page.getByTestId('proto-banner')).toHaveCount(0)
-    await expect(page.getByText(/PROTOTYPE/)).toHaveCount(0)
-
-    // typing auto-advances
-    await boxes.nth(0).pressSequentially('1')
-    await boxes.nth(1).pressSequentially('2')
-    const focused = await page.evaluate(() => [...document.querySelectorAll('input[inputmode=numeric]')].indexOf(document.activeElement as HTMLInputElement))
-    expect(focused).toBe(2)
-
-    // back to step 1
-    await page.getByRole('button', { name: 'Use a different email' }).click()
+    await expect(page.locator('input[autocomplete=one-time-code][inputmode=numeric]')).toHaveCount(1)
+    await expect(page.getByTestId('code')).toBeFocused()
+    await expect(page.getByText(`If ${EMAIL} is on the family list, a 6-digit code is on its way.`)).toBeVisible()
+    await expect(page.getByTestId('code-resend')).toBeDisabled()
+    await expect(page.getByTestId('code-resend')).toHaveText(/New code in \d+ s/)
+    await page.getByTestId('code-back').click()
     await expect(page.locator('[data-step=email]')).toBeVisible()
   })
 
-  test('rejected code → one amber message, boxes cleared, box 1 focused; right code → signed in and away', async ({ page }) => {
+  test('rejected code → one message, box emptied and focused; right code → away', async ({ page }) => {
     const { posted } = await stubAuth(page, ['invalid', 'ok'])
     await toCodeStep(page)
-    await typeCode(page, '000000')
-    const notice = page.getByTestId('login-notice')
-    await expect(notice).toHaveText(INVALID)
-    await expect(notice).not.toContainText(/tr(y|ies) left/)
-    await expect(notice).toHaveAttribute('data-tone', 'warn')
-    await expect(notice).toHaveClass(/amber/)
-    await expect(notice).not.toHaveClass(/red/)
-    for (let i = 0; i < 6; i++) await expect(page.locator('input[inputmode=numeric]').nth(i)).toHaveValue('')
-    await expect(page.locator('input[inputmode=numeric]').first()).toBeFocused()
-    await expect(page.getByRole('button', { name: /Resend code in \d+ s/ })).toBeDisabled()
-    await expect(page.getByRole('button', { name: 'Use a different email' })).toBeVisible()
+    await sendTyped(page, '000000')
+    const note = page.getByTestId('code-note')
+    await expect(note).toHaveText('That code did not work. Check it, or send a new one.')
+    await expect(page.getByTestId('code')).toHaveValue('')
+    await expect(page.getByTestId('code')).toBeFocused()
     expect(new URLSearchParams(posted[0]).get('code')).toBe('000000')
     expect(new URLSearchParams(posted[0]).get('email')).toBe(EMAIL)
 
-    const leaving = page.waitForRequest((r) => r.isNavigationRequest() && new URL(r.url()).pathname === '/')
-    await typeCode(page, '424242')
-    await expect(notice).toHaveText('Signed in. Opening MathQuest…')
-    await leaving
+    const leaving = page.waitForRequest((r) => r.isNavigationRequest() && new URL(r.url()).pathname === '/grownups/pin')
+    await sendTyped(page, '424242')
+    await leaving // no PIN on this iPad yet, so the first PIN comes next
   })
 
-  test('paste all six digits into the first box submits once', async ({ page }) => {
+  test('fewer than six digits are not sent; letters and spaces are left out', async ({ page }) => {
     const { posted } = await stubAuth(page, ['invalid'])
     await toCodeStep(page)
-    await page.locator('input[inputmode=numeric]').first().focus()
-    await page.evaluate(() => {
-      const dt = new DataTransfer()
-      dt.setData('text', '13 57 91')
-      document.activeElement!.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))
-    })
-    await expect(page.getByTestId('login-notice')).toHaveText(INVALID)
+    await sendTyped(page, '13 5')
+    await expect(page.getByTestId('code-note')).toHaveText('Type all 6 digits of the code.')
+    expect(posted).toHaveLength(0)
+    await sendTyped(page, '13 57 91')
+    await expect(page.getByTestId('code-note')).toHaveAttribute('data-note', 'wrong')
     expect(posted).toHaveLength(1)
     expect(new URLSearchParams(posted[0]).get('code')).toBe('135791')
   })
@@ -128,13 +103,12 @@ test.describe('/login — email code sign-in', () => {
       await stubAuth(page, ['ok'])
       let offSite = ''
       page.on('request', (r) => { if (r.isNavigationRequest() && new URL(r.url()).origin !== origin) offSite = r.url() })
-      await page.goto(`/login?callbackUrl=${encodeURIComponent(cb)}`)
-      await page.locator('input[type=email]').fill(EMAIL)
-      await page.getByRole('button', { name: 'Send my code' }).click()
-      await expect(page.locator('[data-step=code]')).toBeVisible()
+      await toCodeStep(page, `/login?callbackUrl=${encodeURIComponent(cb)}`)
       const leaving = page.waitForRequest((r) => r.isNavigationRequest() && !r.url().includes('callbackUrl='))
-      await typeCode(page, '424242')
-      await leaving
+      await sendTyped(page, '424242')
+      const to = new URL((await leaving).url())
+      expect(to.origin).toBe(origin)
+      expect(new URL(to.searchParams.get('to') ?? '/', origin).origin).toBe(origin)
       await page.waitForLoadState('domcontentloaded')
       expect(new URL(page.url()).origin).toBe(origin)
       expect(offSite).toBe('')
@@ -145,14 +119,13 @@ test.describe('/login — email code sign-in', () => {
     await stubAuth(page, [])
     await page.route('**/api/auth/callback/credentials**', (route) => route.fulfill({ status: 500, body: 'x' }))
     await toCodeStep(page)
-    await typeCode(page, '111111')
-    await expect(page.getByTestId('login-notice')).toHaveText('Sign-in did not finish. Check the connection, then tap Sign in.')
+    await sendTyped(page, '111111')
+    await expect(page.getByTestId('code-note')).toHaveText('The code was not checked. Check the internet and try again.')
   })
 
-  test('English only under a Spanish cookie, and no EN/ES toggle', async ({ page, context, baseURL }) => {
+  test('Spanish under a Spanish cookie, with the language button', async ({ page, context, baseURL }) => {
     await context.addCookies([{ name: 'mathquest-locale', value: 'es', url: baseURL! }])
     await page.goto('/login')
-    await expect(page.getByRole('button', { name: 'Send my code' })).toBeVisible()
-    await expect(page.locator('[role=group][aria-label]')).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Enviar mi código' })).toBeVisible()
   })
 })

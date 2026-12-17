@@ -1,0 +1,124 @@
+/**
+ * The grown-up PIN against a child who has the iPad (red-team findings 1 to 4).
+ * Real sign-in, real PIN check. Each test must FAIL on the code before the fix.
+ */
+import { test, expect } from './silence'
+import type { Page } from '@playwright/test'
+import { signIn, typePin } from './signIn'
+
+const savedPin = (page: Page) => page.evaluate(() => JSON.parse(localStorage.getItem('mathquest-grownup-pin') ?? 'null')?.salt ?? null)
+/** Choose and repeat, if the page lets us. */
+async function tryToSet(page: Page, pin: string) {
+  const pad = page.getByTestId('pin')
+  await pad.or(page.getByTestId('send-screen')).first().waitFor({ timeout: 30_000 })
+  if (!(await pad.isVisible())) return
+  await typePin(page, pin)
+  await expect(page.getByTestId('pin-boxes')).toHaveAttribute('data-n', '0')
+  await typePin(page, pin)
+}
+const unlock = async (page: Page) => {
+  await page.goto('/grownups')
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 30_000 })
+  await typePin(page)
+  await expect(page.getByTestId('grown-menu')).toBeVisible({ timeout: 15_000 })
+}
+/** What the browser tells a page when the iPad sleeps or another app opens. */
+const toBackground = (page: Page) => page.evaluate(() => {
+  Object.defineProperty(document, 'hidden', { value: true, configurable: true })
+  Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+  document.dispatchEvent(new Event('visibilitychange'))
+})
+
+test.describe('a sign-in cannot be used by a child to choose the PIN', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  test('first PIN cancelled, then Back: no PIN can be set with that sign-in', async ({ page }) => {
+    test.setTimeout(180_000)
+    await page.waitForTimeout(61_000) // one code a minute for an address, and the setup has just used one
+    await signIn(page)
+    await expect(page.getByTestId('pin')).toBeVisible({ timeout: 60_000 })
+    await page.getByTestId('pin-back').click()
+    await expect(page.getByTestId('faces')).toBeVisible({ timeout: 30_000 })
+    await page.goto('/grownups/pin')
+    await tryToSet(page, '4071')
+    await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+    expect(await savedPin(page)).toBeNull()
+  })
+})
+
+test('with a PIN set, a new sign-in cannot replace it', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.goto('/who')
+  const before = await savedPin(page)
+  expect(before).not.toBeNull()
+  await page.getByTestId('signout').click()
+  await page.waitForURL('**/login**', { timeout: 30_000 })
+  await page.waitForTimeout(61_000) // one code a minute for an address
+  await signIn(page)
+  await page.waitForURL('**/who', { timeout: 60_000 })
+  await page.goto('/grownups/pin')
+  await tryToSet(page, '5938')
+  await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+  expect(await savedPin(page)).toBe(before)
+})
+
+test('the grown-up area locks when the iPad sleeps or another app opens', async ({ page }) => {
+  await unlock(page)
+  await toBackground(page)
+  await expect(page.getByTestId('pin')).toBeVisible()
+  await expect(page.getByTestId('grown-menu')).toHaveCount(0)
+})
+
+test('the older report page locks the same way', async ({ page }) => {
+  await page.goto('/parent')
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 60_000 })
+  await typePin(page)
+  await expect(page.getByTestId('pin')).toHaveCount(0)
+  await toBackground(page)
+  await expect(page.getByTestId('pin')).toBeVisible()
+})
+
+test('the grown-up area locks after two minutes without a touch, not before', async ({ page }) => {
+  await page.clock.install()
+  await unlock(page)
+  await page.clock.runFor(110_000)
+  await expect(page.getByTestId('grown-menu')).toBeVisible()
+  await page.getByTestId('grown-menu').click({ position: { x: 2, y: 2 } })
+  await page.clock.runFor(110_000)
+  await expect(page.getByTestId('grown-menu')).toBeVisible()
+  await page.clock.runFor(11_000)
+  await expect(page.getByTestId('pin')).toBeVisible()
+})
+
+test('Home while a right PIN is being checked leaves the area closed', async ({ page }) => {
+  await page.goto('/grownups')
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 30_000 })
+  await page.evaluate(() => {
+    const real = crypto.subtle.deriveBits.bind(crypto.subtle)
+    crypto.subtle.deriveBits = async (...a) => { await new Promise((r) => setTimeout(r, 1500)); return real(...a) } // a slow iPad
+  })
+  await typePin(page)
+  await page.waitForTimeout(400)
+  await page.getByTestId('pin-back').click()
+  await expect(page.getByTestId('grown')).toBeVisible({ timeout: 30_000 })
+  await page.waitForTimeout(2500)
+  await page.getByTestId('grown').click()
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByTestId('grown-menu')).toHaveCount(0)
+})
+
+test('opening the code page sends nothing; the button sends one, and a reload keeps the place', async ({ page }) => {
+  let sent = 0
+  await page.route('**/api/otp/request', (r) => { sent++; return r.fulfill({ json: { ok: true, resendAfterSec: 60 } }) })
+  await page.goto('/grownups/code')
+  await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+  await page.reload()
+  await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+  expect(sent).toBe(0)
+  await page.getByTestId('send-code').click()
+  await expect(page.getByTestId('code-screen')).toBeVisible()
+  await toBackground(page) // to read the code in the mail app
+  await expect(page.getByTestId('code-screen')).toBeVisible()
+  await page.reload()
+  await expect(page.getByTestId('code-screen')).toBeVisible({ timeout: 30_000 })
+  expect(sent).toBe(1)
+})
