@@ -1,12 +1,15 @@
 // The one thing that must not happen: a child's save lost, reset, doubled, or given to another child.
-import { mem } from '../../stores/__tests__/memStorage'
+import { mem, storage } from '../../stores/__tests__/memStorage'
 import { after, beforeEach, test } from 'node:test'
 import assert from 'node:assert/strict'
-import { oldBuild, openApp, values } from './page'
+import { hasCommit, oldBuild, openApp, values } from './page'
 
 const LIVE = 'ee1f3bb' // what the family iPad runs today
-const old = oldBuild(LIVE)
-after(old.remove)
+// A clone without history (CI with fetch-depth: 1) cannot run the old build.
+const HAS_LIVE = hasCommit(LIVE)
+const skip = HAS_LIVE ? false : `NOT CHECKED: commit ${LIVE} is not in this clone. Run "git fetch --unshallow", then the tests again.`
+const old = HAS_LIVE ? oldBuild(LIVE) : (undefined as never)
+after(() => { if (HAS_LIVE) old.remove() })
 beforeEach(() => mem.clear())
 
 /** A child who has played today's build for a while: every store has something in it. */
@@ -33,7 +36,7 @@ function playToday() {
   a.days.markPlayedToday()
   return a
 }
-const states = (s: ReturnType<typeof old.open>) => ({
+const states = (s: ReturnType<ReturnType<typeof oldBuild>['open']>) => ({
   progress: values(s.progress.useProgressStore.getState()),
   worlds: values(s.worlds.useWorldStore.getState()),
   unlocks: values(s.unlocks.useUnlocksStore.getState()),
@@ -49,7 +52,7 @@ const states = (s: ReturnType<typeof old.open>) => ({
   economy: values(s.economy.useEconomyStore.getState()),
 })
 
-test("today's save opens unchanged: same values, same names, nothing copied", () => {
+test("today's save opens unchanged: same values, same names, and opening writes nothing", { skip }, () => {
   const before = states(playToday())
   const written = new Map(mem)
   assert.ok(written.size >= 13, `only ${written.size} saves were made`)
@@ -62,16 +65,10 @@ test("today's save opens unchanged: same values, same names, nothing copied", ()
   assert.equal(app.keys.currentPlayerId(), 'p1')
   app.look.useLookStore.getState()
   app.card.playerCard(app.players.readRoster().players[0])
-  // As in today's build, opening writes the progress save again. Only the three new, empty fields may be added.
-  assert.deepEqual([...mem.keys()], [...written.keys()])
-  for (const [name, raw] of written) {
-    const was = JSON.parse(raw) as { state?: object }, is = JSON.parse(mem.get(name)!) as { state?: object }
-    const added = name === 'mathquest-progress' ? { gamesToday: 0, gamesDay: null, finishedGames: [] } : {}
-    assert.deepEqual(is, was.state ? { ...was, state: { ...was.state, ...added } } : was, name)
-  }
+  assert.deepEqual(mem, written, 'opening must not write')
 })
 
-test("rollback: today's build reads what this build saved, and this build reads it back", () => {
+test("rollback: today's build reads what this build saved, and this build reads it back", { skip }, () => {
   playToday()
   const app = openApp()
   const game = app.deal.dealGame(1, 'cat')
@@ -95,7 +92,7 @@ test("rollback: today's build reads what this build saved, and this build reads 
   assert.equal(again.look.useLookStore.getState().who, 'wizard')
 })
 
-test('no save version was raised', () => {
+test('no save version was raised', { skip }, () => {
   playToday()
   const versions = (m: Map<string, string>) => Object.fromEntries([...m].map(([k, v]) => [k, (JSON.parse(v) as { version?: number }).version]))
   const before = versions(mem)
@@ -116,14 +113,14 @@ test('no save version was raised', () => {
   assert.deepEqual(versions(mem), before)
 })
 
-test('two children: the second starts empty, and neither can change the other', () => {
+test('two children: the second starts empty, and neither can change the other', { skip }, () => {
   playToday()
   let app = openApp()
   const first = new Map(mem)
   const added = app.players.addPlayer('kite')
   assert.ok(added.ok)
   let went = ''
-  assert.equal(app.players.switchPlayer('p2', '/worlds', (to) => { went = to }), true)
+  assert.deepEqual(app.players.switchPlayer('p2', '/worlds', (to) => { went = to }), { ok: true })
   assert.equal(went, '/worlds')
 
   // the old page is still open for a moment: a late timer pays the child who earned it
@@ -178,7 +175,7 @@ test('the player list: six at most, one nickname each, ids never used twice', ()
   assert.deepEqual(P.readRoster().players.map((p) => p.id), ['p1', 'p2', 'p3', 'p4', 'p5', 'p6'])
   assert.deepEqual(P.addPlayer('kite'), { ok: false, reason: 'full' })
   assert.equal(P.renamePlayer('p1', 'kite'), false)
-  assert.equal(P.switchPlayer('p7', '/', () => assert.fail('must not load')), false)
+  assert.deepEqual(P.switchPlayer('p7', '/', () => assert.fail('must not load')), { ok: false, reason: 'unknown' })
   assert.equal(P.readRoster().current, 'p1')
 })
 
@@ -192,9 +189,28 @@ test('a full iPad: a child who cannot be saved is not shown as added', () => {
   try {
     assert.deepEqual(P.addPlayer('moon'), { ok: false, reason: 'storage' })
     assert.equal(P.readRoster().players.length, 1)
-    assert.equal(P.switchPlayer('p1', '/', () => {}), true)
+    assert.deepEqual(P.switchPlayer('p1', '/', () => {}), { ok: true })
   } finally {
     Object.defineProperty(window, 'localStorage', { value: real, configurable: true, writable: true })
     ;(globalThis as { localStorage: unknown }).localStorage = real
   }
+})
+
+test("a full iPad: the stars just earned are not left behind by switching child", () => {
+  const app = openApp()
+  app.players.addPlayer('kite')
+  const set = storage.setItem
+  storage.setItem = (k, v) => {
+    if (k === 'mathquest-progress') throw new DOMException('full', 'QuotaExceededError')
+    set(k, v)
+  }
+  try {
+    assert.equal(app.finish.finishGame(app.deal.dealGame(1, 'cat'), { correct: 10, outOf: 10, points: 100 })?.total, 3)
+    assert.deepEqual(app.players.switchPlayer('p2', '/', () => assert.fail('must not load')), { ok: false, reason: 'unsaved' })
+    assert.equal(app.players.readRoster().current, 'p1')
+  } finally {
+    storage.setItem = set
+  }
+  assert.deepEqual(app.players.switchPlayer('p2', '/', () => {}), { ok: true }, 'there is room again: saved first, then switched')
+  assert.match(mem.get('mathquest-progress')!, /"totalStars":3/)
 })

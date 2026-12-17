@@ -25,3 +25,27 @@ test('a page still open for the previous child loads again, and nothing happens 
     delete w.location
   }
 })
+
+test('a page the Back button brings back for the previous child loads again', () => {
+  mem.clear()
+  let app = openApp()
+  app.players.addPlayer('kite')
+  app = openApp()
+  app.keys.currentPlayerId()
+  let loads = 0
+  const w = window as unknown as { location?: unknown }
+  w.location = { reload: () => { loads++ } }
+  const show = (persisted: boolean) => { const e = new Event('pageshow'); Object.defineProperty(e, 'persisted', { value: persisted }); window.dispatchEvent(e) }
+  try {
+    show(true)
+    assert.equal(loads, 0, 'same child')
+    // Another page switched. A sleeping page is not told, so only coming back can notice.
+    mem.set('mathquest-players', JSON.stringify({ ...(JSON.parse(mem.get('mathquest-players')!) as object), current: 'p2' }))
+    show(false)
+    assert.equal(loads, 0, 'a normal first show')
+    show(true)
+    assert.ok(loads > 0)
+  } finally {
+    delete w.location
+  }
+})

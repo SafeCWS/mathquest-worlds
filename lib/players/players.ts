@@ -3,14 +3,24 @@
 // Nothing is written until a grown-up adds, renames or picks a player, so an iPad with one child
 // looks exactly as it did before this file existed.
 import { dayKey } from '@/lib/utils/localDay'
-import { safeGetItem, safeRemoveItem, safeSetItem, storedNames } from '@/lib/stores/safeStorage'
+import { safeGetItem, safeRemoveItem, safeSetItem, saveAgain, storedNames } from '@/lib/stores/safeStorage'
 import { NICKNAME_KEYS, isNickname, type Nickname } from './nicknames'
 
 export const PLAYERS_KEY = 'mathquest-players' // per iPad
+export const PER_IPAD_KEYS = [
+  PLAYERS_KEY,
+  'mathquest-sound-settings',
+  'mathquest-music-settings',
+  'mathquest-grownup-pin',
+  'mathquest-grownup-code', // when the last used emailed code was typed; never the code itself
+  'mq-big-voice',
+] as const
 export const MAX_PLAYERS = 6
 export const FIRST_PLAYER = 'p1'
 /** Between a save name and a later player's id: `mathquest-progress--p2`. */
 export const SUFFIX = '--'
+/** Saves made while nobody is chosen end in this, never in a child's id. */
+export const NOBODY = 'none'
 
 export type PlayerId = string // 'p1', 'p2', … never used twice
 export type Player = {
@@ -112,15 +122,25 @@ export function renamePlayer(id: PlayerId, nick: Nickname): boolean {
 
 const loadAgain = (to: string) => window.location.replace(to)
 
+export type SwitchResult =
+  | { ok: true }
+  /**
+   * 'unsaved' = something the child on this page earned exists only in this page (full iPad, private
+   * browsing): a new page would lose it. 'storage' = the choice cannot be saved. 'unknown' = no such player.
+   */
+  | { ok: false; reason: 'unknown' | 'storage' | 'unsaved' }
+
 /**
  * Makes `id` the one playing and loads the page again, so every store opens that child's save.
- * false = nothing changed (unknown player, or this iPad cannot save): stay on the page and say so.
+ * When it is refused nothing changed: stay on the page and say why.
  */
-export function switchPlayer(id: PlayerId, to = '/', load: (to: string) => void = loadAgain): boolean {
+export function switchPlayer(id: PlayerId, to = '/', load: (to: string) => void = loadAgain): SwitchResult {
   const r = readRoster()
-  if (!r.players.some((p) => p.id === id)) return false
-  // With one child nothing has to be saved to pick them, so private browsing can still play.
-  if (r.current !== id && !write({ ...r, current: id })) return false
+  if (!r.players.some((p) => p.id === id)) return { ok: false, reason: 'unknown' }
+  const shared = PER_IPAD_KEYS as readonly string[]
+  if (saveAgain().some((name) => !shared.includes(name) && !name.endsWith(SUFFIX + NOBODY))) return { ok: false, reason: 'unsaved' }
+  // With one child nothing has to be saved to pick them.
+  if (r.current !== id && !write({ ...r, current: id })) return { ok: false, reason: 'storage' }
   load(to)
-  return true
+  return { ok: true }
 }

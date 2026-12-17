@@ -20,7 +20,7 @@ Import only what is listed here. World ids in saves are `lovelycat`, `jungle`, `
 | `freeNicknames` (`players`) | `const choices = freeNicknames()`; empty = no more children |
 | `addPlayer`, `MAX_PLAYERS` (`players`) | `const r = addPlayer('moon'); if (!r.ok) show(r.reason) // 'full', 'nickname', 'storage'` |
 | `renamePlayer` (`players`) | `renamePlayer('p1', 'kite')`; false = taken, unknown, or could not be saved |
-| `switchPlayer` (`players`) | `if (!switchPlayer(player.id)) show('This iPad cannot save')`; goes to `/`, or `switchPlayer(id, '/worlds')` |
+| `switchPlayer` (`players`) | `const r = switchPlayer(player.id); if (!r.ok) show(r.reason)`; goes to `/`, or `switchPlayer(id, '/worlds')`. It returns an object, so `if (!switchPlayer(id))` is never true. `unsaved` = the stars on this page could not be saved and would be lost; `storage` = the choice could not be saved; `unknown` = no such player |
 | `currentPlayerId`, `playerKey`, `ipadKey` (`keys`) | for new saves only: `name: playerKey('mathquest-...')`, after adding the name to the list there |
 
 The old save may hold a name somebody typed (`characterName`). Do not show it; show the nickname.
@@ -66,6 +66,24 @@ Levels 3 to 6 keep the older 3-question games. Pass the level's own sums, or the
 | 6 Fair Shares | `generateShuffledSequence(worldId, count, 'easy', ['division'])`: shared by 2, 5 or 10, no remainder |
 
 A question: `{ nums, answer, choices, fade, key, twin }`, as in the approved copy.
+
+### Every finish counts for the streak and the daily goal
+
+`countGame(id)` from `@/lib/games/finish`, once per finished game of any kind. Safe to call twice with the same id. Make the id when the game starts, keep it for that game, and make a new one for "Play again":
+
+```ts
+const gameId = useRef(newGameId()) // '@/lib/games/deal'
+countGame(gameId.current)          // where the game ends
+```
+
+| Finish | Where |
+|---|---|
+| Levels 1 and 2 | nothing to do: `finishGame()` counts it |
+| Levels 3 to 6 | `app/worlds/[worldId]/[level]/[module]/page.tsx`, next to `recordGameComplete()` |
+| Big multiplication | `components/big/BigMultiplication.tsx`, next to `recordGameComplete(level)`: the third solved problem, not each one |
+| Times tables | in `components/multiplication/`, next to every `recordModeScore()`: `ArrayBuilder` (2 places), `BubblePop`, `CommutativeFlip`, `DiceRoller`, `DragDropMatch`, `FactMatcherDrag` (2), `FingerTrick`, `GroupMaker` (2), `MemoryCards`, `MissingNumber`, `NumberLineHopper`, `SpeedChallenge` (3), `StoryProblems`, `TimesTableChart` |
+
+Not counted: opening a page, `TableExplorer` (looking at a table), `DiagnosticQuiz`, daily bonuses, and a sibling's turn.
 
 ## Grown-up PIN: `@/lib/grownups/pin`, `@/lib/auth/pinPermit`
 

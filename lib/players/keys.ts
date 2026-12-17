@@ -5,7 +5,7 @@
 //
 // The player is read ONCE, before the first store opens, and stays fixed until the page loads
 // again (switchPlayer does that). So a late timer can only ever write to the child who earned it.
-import { FIRST_PLAYER, PLAYERS_KEY, SUFFIX, readRoster, type PlayerId } from './players'
+import { FIRST_PLAYER, NOBODY, PER_IPAD_KEYS, PLAYERS_KEY, SUFFIX, readRoster, type PlayerId } from './players'
 
 export const PER_CHILD_KEYS = [
   'mathquest-progress',
@@ -26,21 +26,11 @@ export const PER_CHILD_KEYS = [
   'mathquest-look',
   'mathquest-sums',
 ] as const
-export const PER_IPAD_KEYS = [
-  PLAYERS_KEY,
-  'mathquest-sound-settings',
-  'mathquest-music-settings',
-  'mathquest-grownup-pin',
-  'mathquest-grownup-code', // when the last used emailed code was typed; never the code itself
-  'mq-big-voice',
-] as const
+export { PER_IPAD_KEYS }
 
 /** The walkthrough key has the mode at the end: `mq-big-walkthrough-blocks`. */
 export type PerChildKey = (typeof PER_CHILD_KEYS)[number] | `mq-big-walkthrough-${string}`
 export type PerIpadKey = (typeof PER_IPAD_KEYS)[number]
-
-/** Saves made while nobody is chosen go here, never to a child. Not a player id on purpose. */
-const NOBODY = 'none'
 
 let fixed: string | undefined
 function playing(): string {
