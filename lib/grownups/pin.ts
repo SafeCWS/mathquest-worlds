@@ -7,12 +7,11 @@
 //
 // There is no default PIN. Without a saved PIN the grown-up area stays shut until one is set, and
 // setting one needs a fresh emailed-code sign-in (lib/auth/pinPermit.ts).
-import type { PinPermit } from '@/lib/auth/freshSignIn'
+import type { NewPinFields, PinPermit } from '@/lib/auth/freshSignIn'
 import { ipadKey } from '@/lib/players/keys'
 import { safeGetItem, safeSetItem } from '@/lib/stores/safeStorage'
 
 const KEY = ipadKey('mathquest-grownup-pin')
-const USED_KEY = ipadKey('mathquest-grownup-code')
 export const TRIES = 5
 /** The wait after every 5 wrong PINs in a row: 5 min, 15 min, then 1 hour each time. */
 export const WAITS_MS = [5, 15, 60].map((m) => m * 60_000)
@@ -52,32 +51,17 @@ function waitLeft(s: Saved, now: number): number {
   return Math.max(0, s.until - now)
 }
 
-/** The last sign-in that was used up. Kept apart from the PIN, so it also counts while there is none. */
-function usedCode(): number {
-  const n = Number(safeGetItem(USED_KEY) ?? 0)
-  return Math.max(isCount(n) ? n : 0, read()?.codeAt ?? 0)
-}
-/** false = this sign-in, or a later one, was used already. Reads and writes in one go: two PINs cannot share a code. */
-function markUsed(codeAt: number): boolean {
-  if (codeAt <= usedCode()) return false
-  safeSetItem(USED_KEY, String(codeAt))
-  return true
+/**
+ * Call it right before `signIn`, only when the emailed code is for a new PIN, and send the fields along:
+ * `signIn('credentials', { email, code, ...fields, redirect: false })`. Only the latest call counts.
+ * null = this iPad cannot save anything, so it cannot keep a PIN either.
+ */
+export function startNewPin(): NewPinFields | null {
+  return null
 }
 
-/**
- * Uses up the sign-in without setting a PIN, so a child who gets the iPad next cannot set one with it.
- * Call it after every sign-in when a PIN exists, and when the first-PIN page is cancelled or left.
- * false = the server did not answer, and the sign-in can still set a PIN for up to 10 minutes: call again.
- */
-export async function spendCode(permit: () => Promise<PinPermit>): Promise<boolean> {
-  try {
-    const given = await permit()
-    if (given.fresh) markUsed(given.codeAt)
-    return true
-  } catch {
-    return false
-  }
-}
+/** Nothing typed up to now may set a PIN any more. Needs no server and no waiting, so it also works while the page closes. */
+export function endNewPin(): void {}
 
 const toText = (b: Uint8Array) => btoa(String.fromCharCode(...b))
 const toBytes = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0))
@@ -136,10 +120,12 @@ export async function checkPin(pin: string): Promise<CheckPin> {
 }
 
 export type SetPin =
-  /** `kept: false` = private browsing or a full iPad: the PIN is gone after a reload */
-  | { ok: true; kept: boolean }
-  /** 'code' = no emailed-code sign-in in the last 10 minutes, or it was used up. 'offline' = the server did not answer. */
-  | { ok: false; reason: 'format' | 'too-easy' | 'code' | 'offline' | 'unavailable' }
+  | { ok: true }
+  /**
+   * 'code' = no code typed for a new PIN on this iPad in the last 10 minutes, or it was used or ended.
+   * 'offline' = the server did not answer. 'storage' = the iPad cannot save it; an older PIN stays.
+   */
+  | { ok: false; reason: 'format' | 'too-easy' | 'code' | 'offline' | 'storage' | 'unavailable' }
 
 /** Sets or replaces the PIN. Always `setPin(pin, pinPermit)`: the server says how fresh the sign-in is. */
 export async function setPin(pin: string, permit: () => Promise<PinPermit>): Promise<SetPin> {
@@ -152,11 +138,12 @@ export async function setPin(pin: string, permit: () => Promise<PinPermit>): Pro
   } catch {
     return { ok: false, reason: 'offline' }
   }
-  if (!given.fresh || !markUsed(given.codeAt)) return { ok: false, reason: 'code' }
+  if (!given.fresh || given.purpose !== 'new-pin') return { ok: false, reason: 'code' }
   const salt = crypto.getRandomValues(new Uint8Array(16))
   try {
     const hash = await slowHash(pin, salt, ROUNDS)
-    return { ok: true, kept: write({ salt: toText(salt), hash, rounds: ROUNDS, fails: 0, until: 0, wait: 0, codeAt: given.codeAt }) }
+    write({ salt: toText(salt), hash, rounds: ROUNDS, fails: 0, until: 0, wait: 0, codeAt: given.codeAt })
+    return { ok: true }
   } catch {
     return { ok: false, reason: 'unavailable' }
   }

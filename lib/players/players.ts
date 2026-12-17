@@ -12,7 +12,7 @@ export const PER_IPAD_KEYS = [
   'mathquest-sound-settings',
   'mathquest-music-settings',
   'mathquest-grownup-pin',
-  'mathquest-grownup-code', // when the last used emailed code was typed; never the code itself
+  'mathquest-grownup-code', // a random mark for a new PIN that is being set; never the code itself
   'mq-big-voice',
 ] as const
 export const MAX_PLAYERS = 6
