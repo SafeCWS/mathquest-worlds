@@ -31,7 +31,8 @@ test('a child added later has no PIN of its own: there is one per iPad, and none
   assert.doesNotMatch(mem.get('mathquest-analytics-v1--p2')!, /pin/i)
   assert.equal(app.pin.pinStatus().isSet, false)
   assert.deepEqual(await app.pin.checkPin('1234'), { ok: false, reason: 'not-set' })
-  assert.ok((await app.pin.setPin('4071', async () => ({ fresh: true, codeAt: 1 }))).ok)
+  const fields = app.pin.startNewPin()!
+  assert.ok((await app.pin.setPin('4071', async () => ({ fresh: true, codeAt: 1, ...fields }))).ok)
   assert.deepEqual([...mem.keys()].filter((k) => /pin/i.test(k)), ['mathquest-grownup-pin'])
   app.players.switchPlayer('p1', '/', () => {})
   assert.deepEqual(await openApp().pin.checkPin('4071'), { ok: true })

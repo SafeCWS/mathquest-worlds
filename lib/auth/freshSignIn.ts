@@ -16,8 +16,9 @@ export type PinPermit =
   | { fresh: false }
 
 export function permitFor(session: unknown, now: number = Date.now()): PinPermit {
-  const codeAt = (session as { codeAt?: unknown } | null | undefined)?.codeAt
+  const { codeAt, purpose, turn } = (session ?? {}) as { codeAt?: unknown; purpose?: unknown; turn?: unknown }
   if (typeof codeAt !== 'number' || !Number.isFinite(codeAt)) return { fresh: false }
   const age = now - codeAt
-  return age >= 0 && age < FRESH_MS ? { fresh: true, codeAt, purpose: 'sign-in' } : { fresh: false }
+  if (age < 0 || age >= FRESH_MS) return { fresh: false }
+  return purpose === 'new-pin' && typeof turn === 'string' && turn ? { fresh: true, codeAt, purpose, turn } : { fresh: true, codeAt, purpose: 'sign-in' }
 }

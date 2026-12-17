@@ -9,9 +9,10 @@
 // setting one needs a fresh emailed-code sign-in (lib/auth/pinPermit.ts).
 import type { NewPinFields, PinPermit } from '@/lib/auth/freshSignIn'
 import { ipadKey } from '@/lib/players/keys'
-import { safeGetItem, safeSetItem } from '@/lib/stores/safeStorage'
+import { safeGetItem, safeRemoveItem, safeSetItem } from '@/lib/stores/safeStorage'
 
 const KEY = ipadKey('mathquest-grownup-pin')
+const TURN_KEY = ipadKey('mathquest-grownup-code')
 export const TRIES = 5
 /** The wait after every 5 wrong PINs in a row: 5 min, 15 min, then 1 hour each time. */
 export const WAITS_MS = [5, 15, 60].map((m) => m * 60_000)
@@ -24,7 +25,6 @@ type Saved = {
   /** wrong tries in a row */ fails: number
   /** no tries before this time (device clock) */ until: number
   /** how long that wait was */ wait: number
-  /** the sign-in that set this PIN */ codeAt: number
 }
 
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
@@ -33,7 +33,7 @@ function read(): Saved | null {
   try {
     const v = JSON.parse(safeGetItem(KEY) ?? 'null') as Partial<Saved> | null
     if (!v || typeof v.salt !== 'string' || !v.salt || typeof v.hash !== 'string' || !v.hash || !isCount(v.rounds) || v.rounds < 1) return null
-    return { salt: v.salt, hash: v.hash, rounds: v.rounds, fails: orZero(v.fails), until: orZero(v.until), wait: orZero(v.wait), codeAt: orZero(v.codeAt) }
+    return { salt: v.salt, hash: v.hash, rounds: v.rounds, fails: orZero(v.fails), until: orZero(v.until), wait: orZero(v.wait) }
   } catch {
     return null // damaged: the same as no PIN, so a new one needs an emailed code
   }
@@ -51,17 +51,45 @@ function waitLeft(s: Saved, now: number): number {
   return Math.max(0, s.until - now)
 }
 
+// The "turn": a random mark, made here before the code is sent in, that comes back inside the signed
+// session. So a code can only set a PIN if it was typed after the last endNewPin(), and no clock has
+// to be compared. It is kept twice: in localStorage, so ending it counts in every tab, and in
+// sessionStorage, so closing the page ends it too. Both must match. Read directly and not through
+// safeStorage, whose copy in memory would let a blocked iPad go on.
+const places: (() => Storage)[] = [() => window.localStorage, () => window.sessionStorage]
+function isOpen(turn: string): boolean {
+  try {
+    return !!turn && places.every((p) => p().getItem(TURN_KEY) === turn)
+  } catch {
+    return false
+  }
+}
+
 /**
  * Call it right before `signIn`, only when the emailed code is for a new PIN, and send the fields along:
  * `signIn('credentials', { email, code, ...fields, redirect: false })`. Only the latest call counts.
  * null = this iPad cannot save anything, so it cannot keep a PIN either.
  */
 export function startNewPin(): NewPinFields | null {
-  return null
+  const turn = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+  try {
+    for (const p of places) p().setItem(TURN_KEY, turn)
+  } catch {
+    endNewPin()
+  }
+  return isOpen(turn) ? { purpose: 'new-pin', turn } : null
 }
 
 /** Nothing typed up to now may set a PIN any more. Needs no server and no waiting, so it also works while the page closes. */
-export function endNewPin(): void {}
+export function endNewPin(): void {
+  for (const p of places) {
+    try {
+      p().removeItem(TURN_KEY)
+    } catch {
+      // blocked: nothing could be saved there either
+    }
+  }
+}
 
 const toText = (b: Uint8Array) => btoa(String.fromCharCode(...b))
 const toBytes = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0))
@@ -138,12 +166,17 @@ export async function setPin(pin: string, permit: () => Promise<PinPermit>): Pro
   } catch {
     return { ok: false, reason: 'offline' }
   }
-  if (!given.fresh || given.purpose !== 'new-pin') return { ok: false, reason: 'code' }
+  if (!given.fresh || given.purpose !== 'new-pin' || !isOpen(given.turn)) return { ok: false, reason: 'code' }
+  endNewPin() // before the slow part: two PINs cannot share a code
   const salt = crypto.getRandomValues(new Uint8Array(16))
   try {
     const hash = await slowHash(pin, salt, ROUNDS)
-    write({ salt: toText(salt), hash, rounds: ROUNDS, fails: 0, until: 0, wait: 0, codeAt: given.codeAt })
-    return { ok: true }
+    const before = safeGetItem(KEY)
+    if (write({ salt: toText(salt), hash, rounds: ROUNDS, fails: 0, until: 0, wait: 0 })) return { ok: true }
+    // Not saved: this page must not go on with a PIN that is gone after a reload.
+    if (before === null) safeRemoveItem(KEY)
+    else safeSetItem(KEY, before)
+    return { ok: false, reason: 'storage' }
   } catch {
     return { ok: false, reason: 'unavailable' }
   }
