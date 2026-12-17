@@ -71,9 +71,8 @@ export function firstSet(seed: number, seen: readonly string[] = [], avoid: read
 export function additionSet(seed: number, seen: readonly string[] = [], avoid: readonly string[] = []): AddQuestion[] {
   const r = mulberry32(seed)
   const age = new Map(seen.map((k, i) => [k, i]))
-  const not = new Set(avoid)
-  const draw = (pool: string[], n: number, slack: number, loose: boolean) => {
-    const open = pool.filter((k) => !not.has(k))
+  const draw = (pool: string[], n: number, slack: number, loose: boolean, not: readonly string[]) => {
+    const open = pool.filter((k) => !not.includes(k))
     const fresh = open.filter((k) => !age.has(k))
     if (fresh.length >= n && !loose) {
       // Never leave too many of one answer for the last new games (a game takes two, or one with
@@ -87,9 +86,11 @@ export function additionSet(seed: number, seen: readonly string[] = [], avoid: r
   }
   for (let go = 0; ; go++) {
     const slack = Math.floor(go / 300), loose = go >= 1200 // the way out: an old sum may come back early
-    const s = draw(small, TAKE.small, slack, loose), b = draw(big, TAKE.big, slack, loose), t = draw(three, TAKE.three, slack, loose)
+    const not = go < 2000 ? avoid : [] // and then one the other player had: there is always a game
+    const s = draw(small, TAKE.small, slack, loose, not), b = draw(big, TAKE.big, slack, loose, not), t = draw(three, TAKE.three, slack, loose, not)
     if (!s || !b || !t) continue
     const keys = [...s, ...b, ...t], n = tally(keys)
+    if (keys.length < QUESTIONS) continue
     const pairs = [...n].filter(([, c]) => c === 2).map(([v]) => v)
     if (Math.max(...n.values()) > 2 || pairs.length < 2 || pairs.length > 3) continue
     if (totalOf(t[0]) === totalOf(t[1])) continue

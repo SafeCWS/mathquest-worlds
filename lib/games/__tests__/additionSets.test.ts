@@ -68,6 +68,14 @@ test('pass the iPad: different sums at Level 2, and a game always comes, however
     checkGame(firstSet(seed + 1, all, POOLS.small))
     checkGame(additionSet(seed + 1, [...all, ...POOLS.big, ...POOLS.three], rival))
   }
+  // Level 2 with whole groups, or everything, taken
+  const { small, big, three } = POOLS
+  for (const taken of [small, big, three, [...small, ...big], [...small, ...big, ...three], small.slice(0, 21), three.slice(1)]) {
+    for (let seed = 0; seed < 10; seed++) {
+      checkGame(additionSet(seed, [], taken))
+      checkGame(additionSet(seed, [...small, ...big, ...three], taken))
+    }
+  }
 })
 
 test('6 + 6 and 7 + 5 come up together, and the same seed gives the same game', () => {
