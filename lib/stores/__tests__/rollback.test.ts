@@ -8,12 +8,15 @@ import { execFileSync } from 'node:child_process'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { hasCommit } from '../../players/__tests__/page'
 import { useProgressStore } from '../progressStore'
 import { useWorldStore } from '../worldStore'
 import { useUnlocksStore } from '../unlocksStore'
 
 const LIVE = '7926834'
 const ROOT = join(__dirname, '..', '..', '..')
+// A clone without history cannot run the old build.
+const skip = hasCommit(LIVE) ? false : `NOT CHECKED: commit ${LIVE} is not in this clone. Run "git fetch --unshallow", then the tests again.`
 // Inside node_modules so `zustand` resolves and git, eslint and tsc never see the copies.
 mkdirSync(join(ROOT, 'node_modules', '.cache'), { recursive: true })
 const dir = mkdtempSync(join(ROOT, 'node_modules', '.cache', 'live-stores-'))
@@ -29,7 +32,7 @@ async function liveStore<T>(name: string): Promise<T> {
 
 const data = (s: object) => JSON.parse(JSON.stringify(s)) as Record<string, unknown>
 
-test('progress, world and unlock saves written here load in the previous live build, and back', async () => {
+test('progress, world and unlock saves written here load in the previous live build, and back', { skip }, async () => {
   const p = useProgressStore.getState()
   p.recordModuleComplete(1, 1, 3, 3)
   p.updateStreak()

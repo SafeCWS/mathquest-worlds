@@ -4,7 +4,7 @@ import { persist } from 'zustand/middleware'
 import { playerKey } from '@/lib/players/keys'
 import { LEVELS } from '@/lib/constants/levels'
 import { dayKey, whenWas } from '@/lib/utils/localDay'
-import { safeJSONStorage } from './safeStorage'
+import { followOtherTabs, pullSaved, safeJSONStorage } from './safeStorage'
 import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } from './savedState'
 
 // Phase 4.1 — level gate tuning constants.
@@ -99,9 +99,13 @@ export interface ProgressState {
   // Finished games today, for the daily goal. Only valid while `gamesDay` is today (lib/games/today.ts).
   gamesToday: number
   gamesDay: string | null
+  /** Games already counted for the streak and the daily goal, of any kind. */
+  countedGames: string[]
+  /** The day the two answer counts above belong to. null = saved by an older build: `lastPlayDate`. */
+  answersDay: string | null
 
   // The last finished games. Saved in the SAME write as the stars they added, so the two can
-  // never disagree. Older builds do not know these three fields and keep them as they are.
+  // never disagree. Older builds do not know these five fields and keep them as they are.
   finishedGames: FinishedGame[]
 
   // Adaptive diagnostic system
@@ -113,6 +117,8 @@ export interface ProgressState {
   /** Use finishGame() in lib/games/finish.ts. Adds a game's stars, pips, streak and daily goal, once. */
   countFinishedGame: (game: Omit<FinishedGame, 'total' | 'passed'>) => FinishedGame
   updateStreak: () => void
+  /** Use countGame() in lib/games/finish.ts. One finished game of any kind: streak and daily goal. false = counted before. */
+  countGameToday: (id: string) => boolean
   resetDailyStreak: () => void
   recordModuleComplete: (
     levelId: number,
@@ -185,6 +191,8 @@ const cleanProgress: { [K in keyof ProgressState]?: Clean<ProgressState[K]> } = 
   correctAnswersToday: count,
   gamesToday: count,
   gamesDay: orNull(text),
+  countedGames: listOf(text),
+  answersDay: orNull(text),
   finishedGames: listOf((v, key) => {
     const game = cleanGame(v, key)
     return game?.id ? game : undefined
@@ -199,11 +207,24 @@ const cleanProgress: { [K in keyof ProgressState]?: Clean<ProgressState[K]> } = 
   skillLevel,
 }
 
+/** Questions answered today, 0 when the saved counts are of another day. */
+export function answersToday(
+  s: Pick<ProgressState, 'answersDay' | 'lastPlayDate' | 'questionsAnsweredToday' | 'correctAnswersToday'>,
+  now: Date = new Date(),
+): { right: number; of: number } {
+  const today = whenWas(s.answersDay, now) === 'today' || whenWas(s.lastPlayDate, now) === 'today'
+  return today ? { right: s.correctAnswersToday, of: s.questionsAnsweredToday } : { right: 0, of: 0 }
+}
+
+/** First line of every action that writes: start from what another tab may have saved. */
+const latest = () => pullSaved(useProgressStore)
+
 export const useProgressStore = create<ProgressState>()(
   persist(
     (set, get) => ({
       _hasHydrated: false,
-      setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
+      // Only a change is written: reading a save again must not write it
+      setHasHydrated: (state: boolean) => { if (get()._hasHydrated !== state) set({ _hasHydrated: state }) },
       totalStars: 0,
       currentStreak: 0,
       longestStreak: 0,
@@ -215,20 +236,25 @@ export const useProgressStore = create<ProgressState>()(
       correctAnswersToday: 0,
       gamesToday: 0,
       gamesDay: null,
+      countedGames: [],
+      answersDay: null,
       finishedGames: [],
       diagnosticResult: null,
       skillLevel: 'beginner',
 
       addStars: (amount) => {
+        latest()
         set((state) => ({ totalStars: state.totalStars + amount }))
       },
 
       countFinishedGame: (game) => {
+        latest()
         const counted = get().finishedGames.find((g) => g.id === game.id)
         if (counted) return counted
 
-        get().updateStreak() // counts once per local day, so repeating it is safe
+        get().countGameToday(game.id)
         const now = get()
+        const answers = answersToday(now)
         const pct = game.outOf > 0 ? game.correct / game.outOf : 0
         const passed = pct >= PASS_THRESHOLD
         const done: FinishedGame = { ...game, passed, total: now.totalStars + game.stars }
@@ -241,10 +267,9 @@ export const useProgressStore = create<ProgressState>()(
         set({
           totalStars: done.total,
           finishedGames: [...now.finishedGames, done].slice(-MAX_FINISHED),
-          gamesToday: (whenWas(now.gamesDay) === 'today' ? now.gamesToday : 0) + 1,
-          gamesDay: dayKey(),
-          questionsAnsweredToday: now.questionsAnsweredToday + game.outOf,
-          correctAnswersToday: now.correctAnswersToday + game.correct,
+          questionsAnsweredToday: answers.of + game.outOf,
+          correctAnswersToday: answers.right + game.correct,
+          answersDay: dayKey(),
           levelGateProgress: {
             ...now.levelGateProgress,
             [game.levelId]: {
@@ -269,10 +294,26 @@ export const useProgressStore = create<ProgressState>()(
         return done
       },
 
+      countGameToday: (id) => {
+        latest()
+        if (get().countedGames.includes(id)) return false
+        get().updateStreak()
+        set((state) => ({
+          countedGames: [...state.countedGames, id].slice(-MAX_FINISHED),
+          gamesToday: (whenWas(state.gamesDay) === 'today' ? state.gamesToday : 0) + 1,
+          gamesDay: dayKey()
+        }))
+        return true
+      },
+
       updateStreak: () => {
+        latest()
         const today = dayKey()
         const { lastPlayDate, currentStreak, longestStreak } = get()
         const lastPlayed = whenWas(lastPlayDate)
+        // Answers given today before the first game was finished stay; yesterday's go.
+        const answers = answersToday(get())
+        const counts = { questionsAnsweredToday: answers.of, correctAnswersToday: answers.right }
 
         if (lastPlayed === 'today') {
           // Already played today, no change
@@ -286,25 +327,25 @@ export const useProgressStore = create<ProgressState>()(
             currentStreak: newStreak,
             longestStreak: Math.max(newStreak, longestStreak),
             lastPlayDate: today,
-            questionsAnsweredToday: 0,
-            correctAnswersToday: 0
+            ...counts
           })
         } else {
           // Missed a day (or the saved date came from a wrong clock), reset streak
           set({
             currentStreak: 1,
             lastPlayDate: today,
-            questionsAnsweredToday: 0,
-            correctAnswersToday: 0
+            ...counts
           })
         }
       },
 
       resetDailyStreak: () => {
+        latest()
         set({ currentStreak: 0 })
       },
 
       recordModuleComplete: (levelId, moduleId, stars, score) => {
+        latest()
         const key = `${levelId}-${moduleId}`
         const current = get().moduleProgress[key]
 
@@ -325,6 +366,7 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       markLevelComplete: (levelId) => {
+        latest()
         set((state) => {
           if (state.completedLevels.includes(levelId)) {
             return state
@@ -334,15 +376,17 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       incrementQuestionsToday: (correct) => {
-        set((state) => ({
-          questionsAnsweredToday: state.questionsAnsweredToday + 1,
-          correctAnswersToday: correct
-            ? state.correctAnswersToday + 1
-            : state.correctAnswersToday
-        }))
+        latest()
+        const answers = answersToday(get())
+        set({
+          questionsAnsweredToday: answers.of + 1,
+          correctAnswersToday: answers.right + (correct ? 1 : 0),
+          answersDay: dayKey()
+        })
       },
 
       recordDiagnostic: (correctAnswers, totalQuestions) => {
+        latest()
         const percentage = correctAnswers / totalQuestions
         let skillLevel: 'beginner' | 'intermediate' | 'advanced' = 'beginner'
 
@@ -372,6 +416,7 @@ export const useProgressStore = create<ProgressState>()(
       // -------------------------------------------------------------------
 
       recordGameComplete: (levelId, scorePct) => {
+        latest()
         // Clamp scorePct into [0, 1] defensively. The caller should already
         // be passing a fraction, but a stray "8" or "-0.5" should never
         // corrupt the store — it should just register as 0 or 1.
@@ -442,6 +487,7 @@ export const useProgressStore = create<ProgressState>()(
       },
 
       resetProgress: () => {
+        latest()
         set({
           totalStars: 0,
           currentStreak: 0,
@@ -454,7 +500,8 @@ export const useProgressStore = create<ProgressState>()(
           correctAnswersToday: 0,
           gamesToday: 0,
           gamesDay: null,
-          // finishedGames stays: a game counted before the reset must not count again after it
+          answersDay: null,
+          // finishedGames and countedGames stay: a game counted before must not count again after it
           diagnosticResult: null,
           skillLevel: 'beginner'
         })
@@ -478,3 +525,5 @@ export const useProgressStore = create<ProgressState>()(
     }
   )
 )
+
+followOtherTabs(useProgressStore)

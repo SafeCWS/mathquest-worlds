@@ -136,3 +136,32 @@ test('starting over empties the stars, but a game counted before does not count 
   assert.equal(app.finish.finishGame(game, PERFECT)?.isNew, false)
   assert.equal(app.progress.useProgressStore.getState().totalStars, 0)
 })
+
+test('any finished game counts once for the streak and the daily goal: Levels 3 to 6, tables, big multiplication', () => {
+  at('2026-12-17T10:00:00')
+  let app = openApp()
+  const today = () => todayOf(app.progress.useProgressStore.getState())
+  for (const [i, day] of ['2026-12-17', '2026-12-18', '2026-12-19'].entries()) {
+    at(`${day}T10:00:00`)
+    app = openApp()
+    const s = app.progress.useProgressStore.getState()
+    for (let q = 0; q < 3; q++) s.incrementQuestionsToday(q > 0) // the older page counts answers as they come
+    assert.deepEqual(today().answers, { right: 2, of: 3 }, 'answers belong to the day they were given')
+    assert.equal(today().playedToday, false, 'only a finished game counts')
+    assert.equal(app.finish.countGame(`game-${day}`), true)
+    assert.equal(app.finish.countGame(`game-${day}`), false, 'a second call for the same game')
+    assert.equal(openApp().finish.countGame(`game-${day}`), false, 'after a reload')
+    app = openApp()
+    assert.deepEqual([today().streak, today().games, today().playedToday], [i + 1, 1, true])
+    assert.deepEqual(today().answers, { right: 2, of: 3 }, 'finishing must not throw the answers away')
+  }
+  app.finish.finishGame(app.deal.dealGame(1, 'cat'), PERFECT)
+  assert.deepEqual([today().streak, today().games, today().answers], [3, 2, { right: 12, of: 13 }])
+})
+
+test('opening pages counts nothing, and neither does a game while nobody is chosen', () => {
+  const app = openApp()
+  assert.deepEqual([todayOf(app.progress.useProgressStore.getState()).streak, app.progress.useProgressStore.getState().gamesToday], [0, 0])
+  mem.set('mathquest-progress--p3', '{"state":{},"version":2}')
+  assert.equal(openApp().finish.countGame('x'), false)
+})
