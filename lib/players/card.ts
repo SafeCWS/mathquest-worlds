@@ -22,6 +22,7 @@ export function playerCard(player: Player, now: Date = new Date()): PlayerCard {
       lastPlayDate: day('lastPlayDate'),
       gamesToday: 0,
       gamesDay: null,
+      answersDay: null,
       questionsAnsweredToday: 0,
       correctAnswersToday: 0,
     },

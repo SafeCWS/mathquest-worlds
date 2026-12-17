@@ -53,6 +53,12 @@ export function safeSetItem(name: string, value: string): boolean {
   return false
 }
 
+/** Tries again to save what did not fit. Returns the names that still exist only in this page. */
+export function saveAgain(): string[] {
+  for (const name of [...unsaved]) safeSetItem(name, memory.get(name) ?? '')
+  return [...unsaved]
+}
+
 /** Every name in localStorage. Empty when it cannot be read. */
 export function storedNames(): string[] {
   try {
@@ -85,11 +91,34 @@ export function readPersisted<S>(name: string): StorageValue<S> | null {
   }
 }
 
+/** What this page last read or wrote under each name. Anything else in storage came from another tab. */
+const seen = new Map<string, string | null>()
+
+type SavedStore = { persist: { getOptions: () => { name?: string }; rehydrate: () => unknown } }
+/**
+ * Takes in what another tab saved since this page last looked; does nothing when it is the same.
+ * Every action that writes calls it FIRST: a store saves all its fields, so an older tab would
+ * otherwise put its old stars back. It only reads, so two tabs can never keep answering each other.
+ */
+export function pullSaved(store: SavedStore): void {
+  const name = store.persist.getOptions().name
+  const raw = name ? safeGetItem(name) : null
+  if (name && raw !== null && raw !== seen.get(name)) void store.persist.rehydrate()
+}
+/** pullSaved() as soon as the browser says another tab wrote, so the screen follows too. */
+export function followOtherTabs(store: SavedStore): void {
+  const name = store.persist.getOptions().name
+  if (name) onOtherTabWrite(name, () => pullSaved(store))
+}
+
 /** zustand `persist` storage built on the helpers above. */
 export function safeJSONStorage<S>(): PersistStorage<S> | undefined {
   if (typeof window === 'undefined') return undefined
   return {
-    getItem: (name) => readPersisted<S>(name),
+    getItem: (name) => {
+      seen.set(name, safeGetItem(name))
+      return readPersisted<S>(name)
+    },
     setItem: (name, value) => {
       let json: string
       try {
@@ -98,6 +127,7 @@ export function safeJSONStorage<S>(): PersistStorage<S> | undefined {
         return
       }
       safeSetItem(name, json)
+      seen.set(name, json)
     },
     removeItem: (name) => safeRemoveItem(name),
   }

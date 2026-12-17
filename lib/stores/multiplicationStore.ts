@@ -8,7 +8,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { playerKey } from '@/lib/players/keys'
-import { safeJSONStorage } from './safeStorage'
+import { followOtherTabs, pullSaved, safeJSONStorage } from './safeStorage'
 
 export type GameMode = 'explorer' | 'match' | 'memory' | 'dice' | 'missing' | 'speed'
   | 'array' | 'groups' | 'dragmatch' | 'numberline' | 'flip' | 'fingers'
@@ -208,11 +208,15 @@ function maxProgress(a: PersistedMultiplication, b: PersistedMultiplication): Pe
   }
 }
 
+/** First line of every action that writes: start from what another tab may have saved. */
+const latest = () => pullSaved(useMultiplicationStore)
+
 export const useMultiplicationStore = create<MultiplicationState>()(
   persist(
     (set, get) => ({
       _hasHydrated: false,
-      setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
+      // Only a change is written: reading a save again must not write it
+      setHasHydrated: (state: boolean) => { if (get()._hasHydrated !== state) set({ _hasHydrated: state }) },
 
       tables: {},
       unlockedTables: DEFAULT_UNLOCKED,
@@ -220,6 +224,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       speedHighScore: 0,
 
       markExplored: (table: number) => {
+        latest()
         const state = get()
         const existing = state.tables[table] || createDefaultTableMastery(table)
 
@@ -237,6 +242,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       },
 
       recordModeScore: (table: number, mode: GameMode, stars: number) => {
+        latest()
         const state = get()
         const existing = state.tables[table] || createDefaultTableMastery(table)
 
@@ -296,6 +302,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       },
 
       resetProgress: () => {
+        latest()
         set({
           tables: {},
           unlockedTables: DEFAULT_UNLOCKED,
@@ -322,3 +329,5 @@ export const useMultiplicationStore = create<MultiplicationState>()(
     }
   )
 )
+
+followOtherTabs(useMultiplicationStore)

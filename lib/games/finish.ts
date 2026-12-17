@@ -3,7 +3,7 @@ import { LEVELS } from '@/lib/constants/levels'
 import { WORLDS } from '@/lib/constants/worlds'
 import { currentPlayerId } from '@/lib/players/keys'
 import { GAMES_TO_UNLOCK, useProgressStore, type FinishedGame } from '@/lib/stores/progressStore'
-import { readPersisted } from '@/lib/stores/safeStorage'
+import { pullSaved } from '@/lib/stores/safeStorage'
 import { useUnlocksStore } from '@/lib/stores/unlocksStore'
 import { useWorldStore } from '@/lib/stores/worldStore'
 import type { DealtGame } from './deal'
@@ -19,14 +19,15 @@ export type Finished = FinishedGame & {
 
 const whole = (n: number, max: number) => (Number.isFinite(n) ? Math.max(0, Math.min(max, Math.floor(n))) : 0)
 
-/** Takes in what another tab has saved, so finishing here never puts old totals back. Never lowers anything. */
-function catchUp(): void {
-  const name = useProgressStore.persist.getOptions().name
-  const saved = name ? readPersisted<{ totalStars?: unknown } | null>(name)?.state?.totalStars : undefined
-  if (typeof saved !== 'number' || saved <= useProgressStore.getState().totalStars) return
-  void useProgressStore.persist.rehydrate()
-  void useWorldStore.persist.rehydrate()
-  void useUnlocksStore.persist.rehydrate()
+/**
+ * One finished game, of ANY kind, for the streak and the daily goal. Every finish calls it with its
+ * own game's id (newGameId() when the game starts); finishGame() already does. Safe to call again:
+ * a game counts once. Never call it for opening a page. false = counted before, or nobody is chosen.
+ */
+export function countGame(id: string): boolean {
+  if (!currentPlayerId() || !useProgressStore.getState().countGameToday(id)) return false
+  useUnlocksStore.getState().checkAndUnlockStreakAchievements(useProgressStore.getState().currentStreak)
+  return true
 }
 
 /**
@@ -39,7 +40,7 @@ export function finishGame(
   result: { correct: number; outOf: number; points: number },
 ): Finished | null {
   if (!game.player || game.player !== currentPlayerId()) return null
-  catchUp()
+  pullSaved(useProgressStore)
   const progress = useProgressStore.getState()
   const seen = progress.finishedGames.find((g) => g.id === game.id)
   if (seen) return { ...seen, isNew: false, openedWorld: null, passedLevel: null, openedLevel: null }
@@ -49,6 +50,7 @@ export function finishGame(
   const before = progress.totalStars
   const pipsBefore = progress.pipsForLevel(game.level)
   const nextWasOpen = levelIsOpen(game.level + 1)
+  countGame(game.id)
   const done = progress.countFinishedGame({
     id: game.id,
     levelId: game.level,
@@ -59,6 +61,7 @@ export function finishGame(
     stars: starsFor(correct, outOf),
   })
 
+  pullSaved(useWorldStore)
   const worlds = useWorldStore.getState()
   worlds.recordLevelComplete(game.world, game.level, done.stars)
   while (worlds.checkWorldUnlocks(done.total) !== null); // it opens one world per call
@@ -67,9 +70,9 @@ export function finishGame(
 
   const after = useProgressStore.getState()
   const passedLevel = pipsBefore < GAMES_TO_UNLOCK && after.pipsForLevel(game.level) === GAMES_TO_UNLOCK ? game.level : null
+  pullSaved(useUnlocksStore)
   const unlocks = useUnlocksStore.getState()
   unlocks.checkAndUnlockStarAchievements(done.total, before)
-  unlocks.checkAndUnlockStreakAchievements(after.currentStreak)
   unlocks.checkAndUnlockLevelAchievements(game.level, passedLevel !== null)
   unlocks.checkAndUnlockWorldAchievements(game.world, useWorldStore.getState().isWorldFullyCompleted(game.world))
 

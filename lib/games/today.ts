@@ -1,6 +1,6 @@
 // Today's numbers as they are NOW. The store only moves to a new day when a game is finished, so
 // reading its fields directly the next morning would still show yesterday.
-import type { ProgressState } from '@/lib/stores/progressStore'
+import { answersToday, type ProgressState } from '@/lib/stores/progressStore'
 import { whenWas } from '@/lib/utils/localDay'
 
 export const DAILY_GOAL = 3
@@ -17,13 +17,14 @@ export type Today = {
 
 type Saved = Pick<
   ProgressState,
-  'currentStreak' | 'longestStreak' | 'lastPlayDate' | 'gamesToday' | 'gamesDay' | 'questionsAnsweredToday' | 'correctAnswersToday'
+  'answersDay' | 'currentStreak' | 'longestStreak' | 'lastPlayDate' | 'gamesToday' | 'gamesDay' | 'questionsAnsweredToday' | 'correctAnswersToday'
 >
 
 /** `todayOf(useProgressStore())` */
 export function todayOf(s: Saved, now: Date = new Date()): Today {
   const last = whenWas(s.lastPlayDate, now)
   const games = whenWas(s.gamesDay, now) === 'today' ? s.gamesToday : 0
+  const answers = answersToday(s, now)
   return {
     streak: last === 'other' ? 0 : s.currentStreak,
     best: Math.max(s.longestStreak, s.currentStreak),
@@ -31,6 +32,6 @@ export function todayOf(s: Saved, now: Date = new Date()): Today {
     games,
     goal: DAILY_GOAL,
     goalDone: games >= DAILY_GOAL,
-    answers: last === 'today' && s.questionsAnsweredToday > 0 ? { right: s.correctAnswersToday, of: s.questionsAnsweredToday } : null,
+    answers: answers.of > 0 ? answers : null,
   }
 }
