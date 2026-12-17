@@ -41,6 +41,8 @@ export interface MultiplicationState {
   // Actions
   markExplored: (table: number) => void
   recordModeScore: (table: number, mode: GameMode, stars: number) => void
+  /** Keeps the highest; a lower score changes nothing. */
+  recordSpeedScore: (score: number) => void
   isTableUnlocked: (table: number) => boolean
   getTableMastery: (table: number) => TableMastery
   getTotalStars: () => number
@@ -279,6 +281,12 @@ export const useMultiplicationStore = create<MultiplicationState>()(
           unlockedTables: newUnlocked,
           speedChallengeUnlocked: speedUnlocked || state.speedChallengeUnlocked,
         })
+      },
+
+      recordSpeedScore: (score: number) => {
+        latest()
+        const best = count(score)
+        if (best > get().speedHighScore) set({ speedHighScore: best })
       },
 
       isTableUnlocked: (table: number) => {

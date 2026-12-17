@@ -94,20 +94,23 @@ export function readPersisted<S>(name: string): StorageValue<S> | null {
 /** What this page last read or wrote under each name. Anything else in storage came from another tab. */
 const seen = new Map<string, string | null>()
 
-type SavedStore = { persist: { getOptions: () => { name?: string }; rehydrate: () => unknown } }
+/** `persist` is missing on the server: zustand leaves it out when there is no storage. */
+type SavedStore = { persist?: { getOptions: () => { name?: string }; rehydrate: () => unknown } }
+const savedName = (store: SavedStore) => (typeof window === 'undefined' ? undefined : store.persist?.getOptions().name)
+
 /**
  * Takes in what another tab saved since this page last looked; does nothing when it is the same.
  * Every action that writes calls it FIRST: a store saves all its fields, so an older tab would
  * otherwise put its old stars back. It only reads, so two tabs can never keep answering each other.
  */
 export function pullSaved(store: SavedStore): void {
-  const name = store.persist.getOptions().name
+  const name = savedName(store)
   const raw = name ? safeGetItem(name) : null
-  if (name && raw !== null && raw !== seen.get(name)) void store.persist.rehydrate()
+  if (name && raw !== null && raw !== seen.get(name)) void store.persist?.rehydrate()
 }
 /** pullSaved() as soon as the browser says another tab wrote, so the screen follows too. */
 export function followOtherTabs(store: SavedStore): void {
-  const name = store.persist.getOptions().name
+  const name = savedName(store)
   if (name) onOtherTabWrite(name, () => pullSaved(store))
 }
 
