@@ -5,6 +5,8 @@ import { useState, useEffect } from 'react'
 import { useGamePreferencesStore, MathOperation, GameStyle } from '@/lib/stores/gamePreferencesStore'
 import { GameType } from '@/lib/constants/levels'
 import { getWorldThemedGames } from '@/lib/utils/worldGameTypes'
+import { drawNew, questionKey } from '@/lib/games/noRepeat'
+import { lastGame, rememberGame } from '@/lib/games/sums'
 
 // Re-export GameType for convenience
 export type { GameType }
@@ -117,7 +119,7 @@ function getWorldEmoji(worldId: string): string {
 }
 
 // Track used emojis to avoid repetition within a game session
-let usedEmojisInSession: Set<string> = new Set()
+const usedEmojisInSession: Set<string> = new Set()
 
 // Get unique emoji for world (avoids repeats)
 function getUniqueWorldEmoji(worldId: string): string {
@@ -141,14 +143,11 @@ function getUniqueWorldEmoji(worldId: string): string {
 // Generate a single question
 function generateQuestion(
   operation: MathOperation,
-  worldId: string,
+  emoji: string,
   gameType: GameType,
   difficulty: 'easy' | 'medium' | 'hard' = 'easy',
   questionIndex: number
 ): ShuffledQuestion {
-  // Get unique emoji to avoid repetition
-  const emoji = getUniqueWorldEmoji(worldId)
-
   // Difficulty ranges
   const ranges = {
     easy: { min: 1, max: 10 },
@@ -260,6 +259,8 @@ export function generateShuffledSequence(
   // Generate questions, avoiding consecutive same game types
   const questions: ShuffledQuestion[] = []
   let lastGameType: GameType | null = null
+  const inThisGame = new Set<string>()
+  const inLastGame = new Set(lastGame())
 
   for (let i = 0; i < questionCount; i++) {
     // Find next combination that's different from last game type
@@ -273,18 +274,19 @@ export function generateShuffledSequence(
       }
     }
 
-    const question = generateQuestion(
-      combo.operation,
-      worldId,
-      combo.gameType,
-      difficulty,
-      i
+    const emoji = getUniqueWorldEmoji(worldId) // picked once, so drawing again does not use them up
+    const question = drawNew(
+      () => generateQuestion(combo.operation, emoji, combo.gameType, difficulty, i),
+      (q) => questionKey(q.operation, q.num1, q.num2),
+      inThisGame,
+      inLastGame
     )
 
     questions.push(question)
     lastGameType = combo.gameType
   }
 
+  rememberGame([...inThisGame])
   return questions
 }
 

@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
-import { useAnalyticsStore } from '@/lib/stores/analyticsStore'
+import { checkPin } from '@/lib/grownups/pin'
 
 interface ParentGateProps {
   onSuccess: () => void
@@ -11,33 +11,40 @@ interface ParentGateProps {
 
 export function ParentGate({ onSuccess, onCancel }: ParentGateProps) {
   const [pin, setPin] = useState(['', '', '', ''])
-  const [error, setError] = useState(false)
+  const [error, setError] = useState('')
   const [shake, setShake] = useState(false)
   const inputRefs = useRef<(HTMLInputElement | null)[]>([])
-  const { verifyPin } = useAnalyticsStore()
+  const checking = useRef(false)
 
   useEffect(() => {
     inputRefs.current[0]?.focus()
   }, [])
 
-  const handleDigitChange = (index: number, value: string) => {
-    if (!/^\d*$/.test(value)) return
+  const handleDigitChange = async (index: number, value: string) => {
+    if (checking.current || !/^\d*$/.test(value)) return
 
     const newPin = [...pin]
     newPin[index] = value.slice(-1)
     setPin(newPin)
-    setError(false)
+    setError('')
 
     if (value && index < 3) {
       inputRefs.current[index + 1]?.focus()
     }
 
     if (newPin.every(d => d !== '') && index === 3) {
-      const fullPin = newPin.join('')
-      if (verifyPin(fullPin)) {
+      checking.current = true // one check at a time: every check counts as a try
+      const result = await checkPin(newPin.join(''))
+      checking.current = false
+      if (result.ok) {
         onSuccess()
       } else {
-        setError(true)
+        setError(
+          result.reason === 'wait' ? `Too many tries. Wait ${Math.ceil(result.waitMs / 60_000)} min.`
+          : result.reason === 'not-set' ? 'No PIN is set on this iPad yet.'
+          : result.reason === 'unavailable' ? 'The PIN cannot be checked on this page.'
+          : 'Incorrect PIN. Try again.'
+        )
         setShake(true)
         setTimeout(() => {
           setShake(false)
@@ -72,9 +79,7 @@ export function ParentGate({ onSuccess, onCancel }: ParentGateProps) {
             <span role="img" aria-label="lock">&#x1F512;</span>
           </div>
           <h2 className="text-2xl font-bold text-gray-800">Parent Access</h2>
-          <p className="text-gray-600 mt-2">Enter your 4-digit PIN</p>
-          <p className="text-sm text-gray-400 mt-1">Default: 1234</p>
-        </div>
+          <p className="text-gray-600 mt-2">Enter your 4-digit PIN</p>        </div>
 
         <motion.div
           className="flex justify-center gap-3 mb-6"
@@ -110,8 +115,8 @@ export function ParentGate({ onSuccess, onCancel }: ParentGateProps) {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
             >
-              Incorrect PIN. Try again.
-            </motion.p>
+              {error}
+</motion.p>
           )}
         </AnimatePresence>
 
