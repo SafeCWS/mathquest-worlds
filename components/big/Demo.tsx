@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import { motion, useReducedMotion } from 'motion/react'
+import { playerKey } from '@/lib/players/keys'
 
 // First-time walkthrough (2026-10-22 round, item #2): the dragon does step 1 itself.
 // A pulsing 👆 travels to the thing to tap, the target glows (the mode adds the glow),
@@ -84,7 +85,7 @@ export function DemoFinger({ target }: { target: RefObject<HTMLElement | null> }
 /** Glow ring the target wears during the demo. */
 export const DEMO_GLOW = 'ring-8 ring-yellow-300 ring-offset-2 animate-pulse'
 
-const KEY = (mode: string) => `mq-big-walkthrough-${mode}`
+const KEY = (mode: string) => playerKey(`mq-big-walkthrough-${mode}`) // each child gets the walkthrough once
 export function walkthroughSeen(mode: string): boolean {
   try {
     return window.localStorage.getItem(KEY(mode)) === '1'

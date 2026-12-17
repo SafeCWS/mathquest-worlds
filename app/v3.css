@@ -171,6 +171,7 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 .mq .world__lock { position: absolute; left: 12px; top: 8px; }
 .mq .home > .t24 { margin-top: 8px; }
 .mq .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; } .mq .more[data-n='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.mq .more[data-n='5'] { display: flex; flex-wrap: wrap; justify-content: center; } .mq .more[data-n='5'] .more__b { width: calc(50% - 8px); }
 .mq .more__b { display: flex; align-items: center; gap: 12px; min-height: 88px; padding: 12px 16px; background: white; border-radius: var(--mq-r-card); box-shadow: 0 4px 0 var(--mq-line); text-align: left; transition: transform var(--cws-dur-press) var(--cws-ease-out); }
 .mq .more__b b { display: block; font-size: 18px; line-height: 24px; font-weight: 600; } .mq .more__b small { display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--mq-ink-2); }
 @media (hover: hover) and (pointer: fine) { .mq .more__b:hover, .mq .face:hover, .mq .row:hover { background: var(--mq-surface-2); } }

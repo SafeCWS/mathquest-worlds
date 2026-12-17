@@ -21,6 +21,7 @@ const onLine = (tell: () => void) => {
 
 export function Home() {
   const t = useTranslations('home')
+  const tg = useTranslations('social.grown')
   const locale = useLocale()
   const router = useRouter()
   const name = useName()
@@ -46,6 +47,7 @@ export function Home() {
     { key: 'wardrobe', icon: 'shirt', line: t('wardrobeLine'), path: '/wardrobe' },
     { key: 'progress', icon: 'chart', line: t('progressLine'), path: '/progress' },
     ...(me.rainbow ? [{ key: 'rainbow', icon: 'star' as const, line: t('rainbowLine'), path: '/worlds/rainbow' }] : []),
+    ...(size === 'stage' ? [] : [{ key: 'settings', icon: 'gear' as const, line: tg('settings'), path: '/settings' }]), // the bar has no room for its gear there
   ]
 
   return (
@@ -53,7 +55,7 @@ export function Home() {
       <Bar className="bar--home"
         left={<Btn icon="users" onClick={() => router.push('/who')} data-testid="switch">{t('switch')}</Btn>}
         mid={<><Pic who={me} size={48} head /><h1 className="hello">{t('hi', { name: name(me) })}</h1></>}
-        right={<><Lang /><Btn icon="gear" only className="land-only" onClick={() => router.push('/grownups/settings')} data-testid="settings">{t('settings')}</Btn><Btn icon="lock" onClick={() => router.push('/grownups')} data-testid="grown">{t('grownUps')}</Btn></>} />
+        right={<><Lang /><Btn icon="gear" only className="land-only" onClick={() => router.push('/settings')} data-testid="settings">{t('settings')}</Btn><Btn icon="lock" onClick={() => router.push('/grownups')} data-testid="grown">{t('grownUps')}</Btn></>} />
       <div className="wrap home">
         {offline && <p className="strip t16" role="status" data-testid="offline">{t('offline')}</p>}
         <section className="stats" aria-label={t('progress')} data-testid="stats">

@@ -22,7 +22,7 @@
     "streak": "{n, plural, =0 {Aún sin racha} one {Racha de # día} other {Racha de # días}}",
     "goal": "Meta: {done} de {target} juegos", "goalDone": "Meta de hoy completa", "playerLevel": "Nivel de jugador {n}",
     "moreStars": "{n, plural, one {Falta # estrella} other {Faltan # estrellas}}", "lockedAria": "{world}, cerrado. {left}.",
-    "more": "Más para hacer", "times": "Tablas de multiplicar", "timesLine": "Sigue: Tabla {n}", "timesNew": "Empiece con la Tabla 1", "timesAll": "Todas las tablas dominadas",
+    "more": "Más para hacer", "times": "Tablas de multiplicar", "timesLine": "Sigue: Tabla\u00a0{n}", "timesNew": "Empiece con la Tabla\u00a01", "timesAll": "Todas las tablas dominadas",
     "wardrobe": "Ropero", "wardrobeLine": "Cambie su ropa", "progress": "Progreso", "progressLine": "Vea cuánto avanzó",
     "rainbow": "Reino del Arcoíris", "rainbowLine": "Su mundo secreto está abierto",
     "worldOpen": "¡Se abrió {world}!", "goThere": "Ir allá", "later": "Después", "sound": "Sonido", "volume": "Volumen"

@@ -22,7 +22,7 @@
     "streak": "{n, plural, =0 {No streak yet} one {#-day streak} other {#-day streak}}",
     "goal": "Goal: {done} of {target} games", "goalDone": "Goal done today", "playerLevel": "Player level {n}",
     "moreStars": "{n, plural, one {# more star} other {# more stars}}", "lockedAria": "{world}, locked. {left}.",
-    "more": "More to do", "times": "Times tables", "timesLine": "Next: Table {n}", "timesNew": "Start with Table 1", "timesAll": "All tables mastered",
+    "more": "More to do", "times": "Times tables", "timesLine": "Next: Table\u00a0{n}", "timesNew": "Start with Table\u00a01", "timesAll": "All tables mastered",
     "wardrobe": "Wardrobe", "wardrobeLine": "Change your look", "progress": "Progress", "progressLine": "See how far you got",
     "rainbow": "Rainbow Realm", "rainbowLine": "Your secret world is open",
     "worldOpen": "{world} is open!", "goThere": "Go there", "later": "Later", "sound": "Sound", "volume": "Volume"
