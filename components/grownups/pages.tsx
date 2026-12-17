@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Bar, Btn, Lang } from '@/components/ui'
 import { pinPermit } from '@/lib/auth/pinPermit'
-import { endNewPin } from '@/lib/grownups/pin'
+import { endNewPin, newPinOpen } from '@/lib/grownups/pin'
 import { safeCallbackUrl } from '@/lib/navigation/safeCallbackUrl'
 import { useGrown } from '@/lib/view/grown'
 import { CodeScreen, sendCode } from './Code'
@@ -86,6 +86,7 @@ export function NewPinPage() {
     const leave = () => { left = true; endNewPin(); setMay(false); router.replace(onwards() ?? '/') }
     const stop = onAway(leave)
     if (document.hidden) leave() // hidden before this page was ready
+    else if (!newPinOpen()) router.replace(NEW_PIN) // ended or never started: back to the code before a digit is typed
     else pinPermit().then((p) => {
       if (left || !here.current) return
       if (p.fresh && p.purpose === 'new-pin') setMay(true)

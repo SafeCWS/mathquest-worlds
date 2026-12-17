@@ -52,7 +52,7 @@ export default function SpeedChallenge({ tableNumber }: SpeedChallengeProps) {
   const [relaxedQuestion, setRelaxedQuestion] = useState(0)
   const [waitingForNext, setWaitingForNext] = useState(false)
   const { recordModeScore, newGame } = useTableGame()
-  const speedHighScore = useMultiplicationStore(s => s.speedHighScore)
+  const recordSpeedScore = useMultiplicationStore(s => s.recordSpeedScore)
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { isLocked, triggerCooldown } = useInteractionCooldown(400)
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -110,10 +110,7 @@ export default function SpeedChallenge({ tableNumber }: SpeedChallengeProps) {
     if (phase === 'playing' && gameMode === 'timer' && timeLeft === 0) {
       const stars = score >= 10 ? 3 : score >= 6 ? 2 : 1
       recordModeScore(tableNumber, 'speed', stars)
-
-      if (score > speedHighScore) {
-        useMultiplicationStore.setState({ speedHighScore: score })
-      }
+      recordSpeedScore(score)
 
       setPhase('complete')
       setTimeout(() => {
@@ -126,7 +123,7 @@ export default function SpeedChallenge({ tableNumber }: SpeedChallengeProps) {
         })
       }, 300)
     }
-  }, [timeLeft, phase, score, bestStreak, tableNumber, recordModeScore, showCelebration, speedHighScore, gameMode])
+  }, [timeLeft, phase, score, bestStreak, tableNumber, recordModeScore, showCelebration, recordSpeedScore, gameMode])
 
   // Cleanup on unmount
   useEffect(() => {
