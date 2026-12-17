@@ -24,14 +24,17 @@ export const authConfig = {
     async jwt({ token, user, trigger }) {
       const email = normalizeEmail(token?.email)
       if (!email || !currentAllowlist().has(email)) return null
-      // When the emailed code was typed (see freshSignIn.ts). `user` is only there at the sign-in
-      // itself: later visits and a client's session update can never move this time.
-      if (user && (trigger === 'signIn' || trigger === 'signUp')) return { ...token, codeAt: Date.now() }
+      // When the emailed code was typed, and what for (see freshSignIn.ts). `user` is only there at the
+      // sign-in itself: later visits and a client's session update can never change either.
+      if (user && (trigger === 'signIn' || trigger === 'signUp')) {
+        const { purpose, turn } = user as { purpose?: unknown; turn?: unknown }
+        return { ...token, codeAt: Date.now(), ...(purpose === 'new-pin' ? { purpose, turn } : { purpose: 'sign-in', turn: undefined }) }
+      }
       return token
     },
     async session({ session, token }) {
       if (token.email) session.user.email = token.email
-      return typeof token.codeAt === 'number' ? { ...session, codeAt: token.codeAt } : session
+      return typeof token.codeAt === 'number' ? { ...session, codeAt: token.codeAt, purpose: token.purpose, turn: token.turn } : session
     },
   },
   session: { strategy: 'jwt', maxAge: SESSION_MAX_AGE_SEC },
