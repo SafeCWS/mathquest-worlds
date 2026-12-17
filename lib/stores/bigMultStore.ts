@@ -10,13 +10,14 @@
 // down — per-level max against another tab's save, a `storage` event, or any saved version.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import type { BigLevel } from '@/lib/math/twoDigitProblems'
 import { onOtherTabWrite, readPersisted, safeJSONStorage } from './safeStorage'
 
 export const GAMES_TO_UNLOCK = 3
 export const PROBLEMS_PER_GAME = 3
 
-export const BIG_MULT_STORAGE_KEY = 'mathquest-big-multiplication'
+export const BIG_MULT_STORAGE_KEY = playerKey('mathquest-big-multiplication')
 
 interface BigMultState {
   // Hydration tracking for SSR (same pattern as multiplicationStore)

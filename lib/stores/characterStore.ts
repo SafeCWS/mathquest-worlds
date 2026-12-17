@@ -8,6 +8,7 @@
 // character made this session is never un-made by a stale saved copy.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import {
   BODY_TYPES,
   SKIN_TONES,
@@ -288,7 +289,7 @@ export const useCharacterStore = create<CharacterState>()(
       }
     }),
     {
-      name: 'mathquest-character',
+      name: playerKey('mathquest-character'),
       version: CURRENT_SCHEMA_VERSION,
       // migrate() handles v1→v2 (and any future Vn→Vn+1) shape changes for the
       // persisted blob. Zustand calls this BEFORE merging into the live store,

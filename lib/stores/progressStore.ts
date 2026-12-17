@@ -1,6 +1,7 @@
 // Progress and rewards state store
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { LEVELS } from '@/lib/constants/levels'
 import { dayKey, whenWas } from '@/lib/utils/localDay'
 import { safeJSONStorage } from './safeStorage'
@@ -12,15 +13,14 @@ import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } 
 // We picked 3 for V1 because:
 //   - 3 pips read as a familiar Toca Boca / DuoLingo trio at-a-glance
 //   - bumping to 4 later is a one-line change, no schema migration
-//   - 3 successes at 70% threshold = 18 correct answers across the level
-//     (3 modules × 3 questions each, 70% pass = 6+ correct per round × 3)
 //
-// `PASS_THRESHOLD` defines what "successful" means for a single round. 70%
-// is generous on purpose — a child of 6-10 is still calibrating, and the
-// prime directive is forgiveness. Anything ≥ 70% counts toward the pip;
-// anything below just doesn't fill one (it never decrements).
+// `PASS_THRESHOLD` defines what "successful" means for a single round: 2 of 3, or 7 of 10.
+// It was 0.70 until 2026-12, which 2 of 3 (66.7%) missed, so one slip in an old 3-question
+// round failed it. Anything below just doesn't fill a pip (it never decrements).
 export const GAMES_TO_UNLOCK = 3 as const
-export const PASS_THRESHOLD = 0.7 as const
+export const PASS_THRESHOLD = 0.66 as const
+/** Finished games remembered, so a reload or a second tap can never add one again. */
+const MAX_FINISHED = 50
 
 export interface ModuleProgress {
   levelId: number
@@ -55,6 +55,20 @@ export interface DiagnosticResult {
   completedAt: string | null
 }
 
+/** One finished game, exactly as it was counted. */
+export interface FinishedGame {
+  id: string
+  levelId: number
+  worldId: string
+  correct: number
+  outOf: number
+  points: number
+  stars: number
+  /** all stars after this game */
+  total: number
+  passed: boolean
+}
+
 export interface ProgressState {
   // Hydration tracking for SSR
   _hasHydrated: boolean
@@ -82,12 +96,22 @@ export interface ProgressState {
   questionsAnsweredToday: number
   correctAnswersToday: number
 
+  // Finished games today, for the daily goal. Only valid while `gamesDay` is today (lib/games/today.ts).
+  gamesToday: number
+  gamesDay: string | null
+
+  // The last finished games. Saved in the SAME write as the stars they added, so the two can
+  // never disagree. Older builds do not know these three fields and keep them as they are.
+  finishedGames: FinishedGame[]
+
   // Adaptive diagnostic system
   diagnosticResult: DiagnosticResult | null
   skillLevel: 'beginner' | 'intermediate' | 'advanced'
 
   // Actions
   addStars: (amount: number) => void
+  /** Use finishGame() in lib/games/finish.ts. Adds a game's stars, pips, streak and daily goal, once. */
+  countFinishedGame: (game: Omit<FinishedGame, 'total' | 'passed'>) => FinishedGame
   updateStreak: () => void
   resetDailyStreak: () => void
   recordModuleComplete: (
@@ -124,6 +148,18 @@ const fraction: Clean<number> = (v) =>
 const skillLevel: Clean<ProgressState['skillLevel']> = (v) =>
   v === 'beginner' || v === 'intermediate' || v === 'advanced' ? v : undefined
 
+const cleanGame = shape<FinishedGame>((v, key) => ({
+  id: text(v.id, key) ?? '',
+  levelId: count(v.levelId, key) ?? 0,
+  worldId: text(v.worldId, key) ?? '',
+  correct: count(v.correct, key) ?? 0,
+  outOf: count(v.outOf, key) ?? 0,
+  points: count(v.points, key) ?? 0,
+  stars: count(v.stars, key) ?? 0,
+  total: count(v.total, key) ?? 0,
+  passed: v.passed === true,
+}))
+
 /** How each saved field is checked on load. Fields not listed are kept as saved. */
 const cleanProgress: { [K in keyof ProgressState]?: Clean<ProgressState[K]> } = {
   totalStars: count,
@@ -147,6 +183,12 @@ const cleanProgress: { [K in keyof ProgressState]?: Clean<ProgressState[K]> } = 
   }))),
   questionsAnsweredToday: count,
   correctAnswersToday: count,
+  gamesToday: count,
+  gamesDay: orNull(text),
+  finishedGames: listOf((v, key) => {
+    const game = cleanGame(v, key)
+    return game?.id ? game : undefined
+  }),
   diagnosticResult: orNull(shape<DiagnosticResult>((v, key) => ({
     completed: v.completed === true,
     correctAnswers: count(v.correctAnswers, key) ?? 0,
@@ -171,11 +213,60 @@ export const useProgressStore = create<ProgressState>()(
       levelGateProgress: {},
       questionsAnsweredToday: 0,
       correctAnswersToday: 0,
+      gamesToday: 0,
+      gamesDay: null,
+      finishedGames: [],
       diagnosticResult: null,
       skillLevel: 'beginner',
 
       addStars: (amount) => {
         set((state) => ({ totalStars: state.totalStars + amount }))
+      },
+
+      countFinishedGame: (game) => {
+        const counted = get().finishedGames.find((g) => g.id === game.id)
+        if (counted) return counted
+
+        get().updateStreak() // counts once per local day, so repeating it is safe
+        const now = get()
+        const pct = game.outOf > 0 ? game.correct / game.outOf : 0
+        const passed = pct >= PASS_THRESHOLD
+        const done: FinishedGame = { ...game, passed, total: now.totalStars + game.stars }
+        const gate = now.levelGateProgress[game.levelId]
+        const pips = gate?.gamesCompleted ?? 0
+        // Older screens list three games per level: fill the first one that is not passed yet.
+        const moduleId = Math.min(GAMES_TO_UNLOCK, pips + 1)
+        const key = `${game.levelId}-${moduleId}`
+        const slot = now.moduleProgress[key]
+        set({
+          totalStars: done.total,
+          finishedGames: [...now.finishedGames, done].slice(-MAX_FINISHED),
+          gamesToday: (whenWas(now.gamesDay) === 'today' ? now.gamesToday : 0) + 1,
+          gamesDay: dayKey(),
+          questionsAnsweredToday: now.questionsAnsweredToday + game.outOf,
+          correctAnswersToday: now.correctAnswersToday + game.correct,
+          levelGateProgress: {
+            ...now.levelGateProgress,
+            [game.levelId]: {
+              levelId: game.levelId,
+              gamesCompleted: passed ? Math.min(GAMES_TO_UNLOCK, pips + 1) : pips,
+              bestScorePct: Math.max(gate?.bestScorePct ?? 0, pct),
+              lastPlayedAt: Date.now()
+            }
+          },
+          moduleProgress: {
+            ...now.moduleProgress,
+            [key]: {
+              levelId: game.levelId,
+              moduleId,
+              completed: true,
+              starsEarned: Math.max(game.stars, slot?.starsEarned ?? 0),
+              bestScore: Math.max(game.correct, slot?.bestScore ?? 0),
+              attempts: (slot?.attempts ?? 0) + 1
+            }
+          }
+        })
+        return done
       },
 
       updateStreak: () => {
@@ -361,13 +452,16 @@ export const useProgressStore = create<ProgressState>()(
           levelGateProgress: {},
           questionsAnsweredToday: 0,
           correctAnswersToday: 0,
+          gamesToday: 0,
+          gamesDay: null,
+          // finishedGames stays: a game counted before the reset must not count again after it
           diagnosticResult: null,
           skillLevel: 'beginner'
         })
       }
     }),
     {
-      name: 'mathquest-progress',
+      name: playerKey('mathquest-progress'),
       // v2 (Phase 4.1) added `levelGateProgress`. Do NOT raise this number: builds up to
       // 7926834 have no `migrate`, and zustand then DROPS a save whose version differs instead
       // of merging it, so a raise followed by a rollback would erase a child's stars.

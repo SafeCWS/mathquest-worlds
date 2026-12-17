@@ -6,6 +6,7 @@
 // is dropped on load so getTableEmoji() always returns a short string.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { DEFAULT_EMOJIS, getEmojiName } from '@/lib/constants/emojiOptions'
 import { safeJSONStorage } from './safeStorage'
 
@@ -87,7 +88,7 @@ export const useEmojiThemeStore = create<EmojiThemeState>()(
       },
     }),
     {
-      name: 'mathquest-emoji-theme',
+      name: playerKey('mathquest-emoji-theme'),
       version: 1,
       storage: safeJSONStorage<PersistedEmojiTheme>(),
       partialize: (s) => ({ customEmojis: s.customEmojis }),

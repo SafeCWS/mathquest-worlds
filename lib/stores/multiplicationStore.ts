@@ -7,6 +7,7 @@
 // attempts, unlocks or the speed high score.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { safeJSONStorage } from './safeStorage'
 
 export type GameMode = 'explorer' | 'match' | 'memory' | 'dice' | 'missing' | 'speed'
@@ -304,7 +305,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       },
     }),
     {
-      name: 'mathquest-multiplication',
+      name: playerKey('mathquest-multiplication'),
       version: 1,
       storage: safeJSONStorage<MultiplicationState>(),
       // Any other saved version (older OR newer): keep the progress; merge() takes the max.

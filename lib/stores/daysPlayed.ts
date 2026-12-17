@@ -3,9 +3,10 @@
 // missed day beyond the count restarting — no hearts, no lives, no warnings.
 // PROTOTYPE: localStorage only (key below); the repo version belongs in progressStore.
 
+import { playerKey } from '@/lib/players/keys'
 import { dayKey } from '@/lib/utils/localDay'
 
-const KEY = 'mathquest-big-days-played'
+const KEY = playerKey('mathquest-big-days-played')
 
 function read(): string[] {
   if (typeof window === 'undefined') return []

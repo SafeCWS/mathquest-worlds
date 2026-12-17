@@ -1,6 +1,7 @@
 // Daily Bonus state store with localStorage persistence
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { dayKey, whenWas } from '@/lib/utils/localDay'
 
 interface DailyBonusState {
@@ -123,7 +124,7 @@ export const useDailyBonusStore = create<DailyBonusState>()(
       }
     }),
     {
-      name: 'mathquest-daily-bonus',
+      name: playerKey('mathquest-daily-bonus'),
       version: 1
     }
   )

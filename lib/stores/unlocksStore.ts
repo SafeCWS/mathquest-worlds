@@ -1,6 +1,7 @@
 // Unlocks tracking store
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { safeJSONStorage } from './safeStorage'
 import { count, listOf, mergeSaved, shape, text, type Clean } from './savedState'
 
@@ -371,7 +372,7 @@ export const useUnlocksStore = create<UnlocksState>()(
       }
     }),
     {
-      name: 'mathquest-unlocks',
+      name: playerKey('mathquest-unlocks'),
       version: 1, // do not raise: see savedState.ts
       storage: safeJSONStorage<UnlocksState>(),
       migrate: (persisted) => persisted as UnlocksState,
