@@ -1,0 +1,104 @@
+{
+  "common": { "appName": "MathQuest Worlds", "back": "Back", "cancel": "Cancel", "home": "Home", "language": "Language", "english": "EN", "spanish": "ES", "englishFull": "English", "spanishFull": "Spanish", "starsN": "{n, plural, one {# star} other {# stars}}" },
+  "login": {
+    "title": "Grown-up sign-in",
+    "lead": "Sign in once on this iPad. After that, your kids just tap their picture.",
+    "emailLabel": "Your email",
+    "sendCode": "Send my code",
+    "errorEmail": "Type an email address like name@example.com.",
+    "errorSend": "The code was not sent. Check the internet and send it again.",
+    "familyOnly": "Only families on the MathQuest list can sign in.",
+    "remember": "This iPad stays signed in for 30 days."
+  },
+  "who": { "title": "Who's playing?", "lead": "Tap your picture.", "level": "Level {n}", "addPlayer": "Add player", "grownUps": "For grown-ups", "signOut": "Sign out of this iPad", "notSaved": "This iPad is not saving. Turn off private browsing, then tap your picture again." },
+  "home": {
+    "hi": "Hi, {name}!", "switch": "Switch player", "settings": "Settings", "grownUps": "Grown-ups", "continue": "Continue", "play": "Play",
+    "continueLine": "Level {level}. {left, plural, one {One more game} other {# more games}} to pass it.",
+    "continueStars": "{n, plural, one {# more star} other {# more stars}} for Level {level}.",
+    "continueDone": "All 6 levels passed. Play again for more stars.",
+    "newPlayer": "Pick a world to start.",
+    "offline": "No internet. You can still play.",
+    "starsLabel": "{n, plural, one {star} other {stars}}",
+    "streak": "{n, plural, =0 {No streak yet} one {#-day streak} other {#-day streak}}",
+    "goal": "Goal: {done} of {target} games", "goalDone": "Goal done today", "playerLevel": "Player level {n}",
+    "moreStars": "{n, plural, one {# more star} other {# more stars}}", "lockedAria": "{world}, locked. {left}.",
+    "more": "More to do", "times": "Times tables", "timesLine": "Next: Table {n}", "timesNew": "Start with Table 1", "timesAll": "All tables mastered",
+    "wardrobe": "Wardrobe", "wardrobeLine": "Change your look", "progress": "Progress", "progressLine": "See how far you got",
+    "rainbow": "Rainbow Realm", "rainbowLine": "Your secret world is open",
+    "worldOpen": "{world} is open!", "goThere": "Go there", "later": "Later", "sound": "Sound", "volume": "Volume"
+  },
+  "map": {
+    "starsHere": "{n, plural, one {# star} other {# stars}} earned here", "levelsPlayed": "{n} of 6 levels played",
+    "next": "Next", "passed": "Passed", "play": "Play", "again": "Play again", "moreGames": "More games", "moreGamesFor": "More games for {level}", "level": "Level {n}", "pips": "{n} of 3 games passed",
+    "opens": "{n, plural, one {# more star opens} other {# more stars open}} {world}.", "have": "You have {n}", "opensAt": "Opens at {n}", "playWorld": "Play {world}",
+    "lockGames": "{n, plural, one {# more game} other {# more games}} on Level {on}",
+    "lockGamesLong": "Pass {n, plural, one {# more game} other {# more games}} on Level {on} to open Level {level}.",
+    "lockStars": "{n, plural, one {# more star} other {# more stars}}",
+    "lockStarsLong": "Earn {n, plural, one {# more star} other {# more stars}} to open Level {level}."
+  },
+  "game": {
+    "leave": "Leave", "question": "Question {n} of {total}", "score": "Points: {n}", "points": "points",
+    "hint": "Hint", "hintMore": "Another hint", "hintNone": "No more hints", "hintWorth": "Worth 5 with a hint", "worth": "Worth +{n}",
+    "read": "Read it to me", "speak": "What is {sum}?", "plus": "plus", "equals": "equals", "how": "Tap the answer, or drag it to the space.", "slot": "Empty space for the answer",
+    "choice": "Answer {n}", "choiceRight": "Answer {n}, correct", "choiceMine": "Answer {n}, your answer",
+    "right": "Right!", "wrong": "Not yet. {list} make {sum}.", "next": "Next", "run3": "3 in a row!", "run5": "5 in a row!", "run10": "All 10!",
+    "leaveTitle": "Leave this game?", "leaveBody": "This game's points will not be saved.", "stay": "Keep playing",
+    "beat": "Beat {n}", "newHigh": "New high score! You passed {name}.", "and": "and",
+    "family": "{sum} again! {first} and {second} both make {sum}."
+  },
+  "finish": {
+    "title": "{correct} of {total} right",
+    "starsAdded": "{n, plural, one {# star} other {# stars}} earned. You have {total}.",
+    "zeroStars": "Good try! Play again to earn stars.",
+    "small": "Goal today: {done} of {target}. Streak: {n, plural, one {# day} other {# days}}.",
+    "points": "You scored {n} points. Who can beat that?", "pointsAlone": "You scored {n} points.",
+    "again": "Play again", "home": "Home", "passIpad": "Pass the iPad", "passTitle": "Who plays next?", "passLead": "They get 10 new sums, just as hard.",
+    "handoff": "{name}, beat {n}!", "handoffLead": "10 new sums, just as hard as the ones {rival} got. Get ready.",
+    "vsBeat": "{name} beat {rival} by {n}!", "vsClose": "So close! {rival} leads by {n}.", "vsTie": "A tie at {score}!",
+    "rematch": "{name} plays again", "ladder": "Scores on this iPad", "pointsN": "{n} points"
+  },
+  "a11y": { "pic": "Picture of {name}", "rival": "{name}, {n} points to beat", "otter": "Blue Otter" },
+  "wardrobe": {
+    "title": "Wardrobe", "back": "Home", "backLong": "Home", "tabs": "What to change", "face": "Face", "character": "Character", "color": "Color", "extras": "Extras", "pet": "Pet",
+    "outfit": "Outfit", "skin": "Skin", "hair": "Hair", "left": "Turn left", "right": "Turn right", "preview": "{name}: {outfit}", "none": "None",
+    "o_explorer": "Explorer", "o_wizard": "Wizard", "o_astronaut": "Astronaut", "o_pirate": "Pirate", "o_ninja": "Ninja", "o_fairy": "Fairy", "o_robot": "Robot", "o_superhero": "Superhero", "o_unicorn": "Unicorn", "o_scientist": "Scientist", "o_dragon": "Dragon", "o_mermaid": "Mermaid",
+    "x_glasses": "Glasses", "x_bow": "Bow", "x_flower": "Flower", "x_earrings": "Earrings", "x_bandana": "Bandana", "x_wand": "Wand", "x_lollipop": "Lollipop",
+    "p_kitten": "Kitten", "p_parrot": "Parrot", "p_alien": "Alien", "p_seahorse": "Seahorse", "p_foal": "Unicorn foal", "p_dino": "Baby dinosaur", "p_gummy": "Gummy bear",
+    "colors": "Blue,Pink,Green,Orange,Purple,Gold,Red,Teal",
+    "skins": "Very light,Light rose,Light,Light tan,Tan,Golden brown,Brown,Dark brown,Deep brown,Deepest brown,Light cream,Golden tan",
+    "hairs": "Black,Dark brown,Brown,Light brown,Blonde,Dark blonde,Sandy,Ginger,Pink,Purple,Turquoise,Green,Blue,Deep pink,Aqua,Rainbow",
+    "skinNote": "Robot and Dragon wear a full costume, so skin and most of the hair do not show."
+  },
+  "face": {
+    "parts": "Part of the face", "ready": "Children", "hair": "Hair", "eyes": "Eyes", "shape": "Shape", "support": "Support", "filter": "Show", "all": "All", "girls": "Girls", "boys": "Boys",
+    "child": "Child: {hair} hair, {skin} skin", "childScarf": "Child: {scarf}, {skin} skin", "cloth": "Headscarf color", "eyeColor": "Eye color", "lashes": "Lashes", "brow": "Eyebrows", "head": "Face shape", "nose": "Nose", "freckles": "Freckles",
+    "hearing": "Hearing", "moving": "Getting around", "chair": "Wheelchair", "walk": "Walking",
+    "styles": "Short,Medium,Long,Curly,Wavy,Braids,Ponytail,Pigtails,Bun,Afro,Spiky,Mohawk,Twin buns,Side shave,Locs,Short coils,Cornrows,Headscarf",
+    "tints": "Black,Dark brown,Brown,Light brown,Olive,Green,Blue,Gray,Purple,Turquoise",
+    "heads": "Round,Oval,Heart,Square", "noses": "Button,Wide,Long", "brows": "Thin,Medium,Thick", "aids": "None,Hearing aids,Cochlear implants", "eyeShapes": "Round,Almond,Droopy,Wide,Narrow,Sparkle,Tall"
+  },
+  "social": {
+    "code": {
+      "title": "Check your email", "lead": "We sent a 6-digit code to {email}.", "leadList": "If {email} is on the family list, a 6-digit code is on its way.", "label": "6-digit code", "go": "Continue",
+      "wrong": "That code did not work. Check it, or send a new one.", "short": "Type all 6 digits of the code.", "failed": "The code was not checked. Check the internet and try again.",
+      "resend": "Send a new code", "resendWait": "New code in {n} s", "resent": "New code sent.",
+      "for": { "sign-in": "To sign in on this iPad", "new-pin": "To choose a new PIN" }
+    },
+    "pin": {
+      "title": "Grown-up PIN", "lead": "Type your 4-digit PIN.", "typed": "{n} of 4 digits typed", "delete": "Delete last digit",
+      "wrong": "That PIN is not right. {n, plural, one {# try} other {# tries}} left.", "wait": "Too many tries. Try again in {time}.", "forgot": "Forgot PIN?",
+      "newTitle": "Choose a 4-digit PIN", "newLead": "Pick one your child does not know.", "repeat": "Type it again", "repeatLead": "The same 4 digits.",
+      "easy": "Too easy to guess. Pick another.", "noMatch": "Those did not match. Start again.", "notSaved": "The PIN was not saved. Turn off private browsing, then try again."
+    },
+    "add": {
+      "title": "New player", "lead": "Pick a face and a character. The nickname is made for you, so no real names are used.", "pick": "Character", "another": "Another nickname", "save": "Add {name}",
+      "notSaved": "The player was not added. Turn off private browsing, then try again.",
+      "fullTitle": "This iPad is full", "fullLead": "It already has {n} players.", "toWho": "Go to Who's playing?"
+    },
+    "grown": {
+      "title": "Grown-ups", "signedIn": "Signed in as {email}", "needsCode": "Asks for an emailed code", "add": "Add player", "switch": "Switch player", "settings": "Language and sound",
+      "report": "Report for {name}", "learning": "What {name} practices", "changePin": "Change PIN", "done": "Done", "signOut": "Sign out of this iPad",
+      "said": { "pinSaved": "PIN saved." }
+    }
+  }
+}

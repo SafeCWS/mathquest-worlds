@@ -23,6 +23,8 @@ export type SpeechPace = 'kid-fast' | 'normal' | 'slow'
 export interface SpeakOptions {
   pace?: SpeechPace
   revealMode?: RevealMode
+  /** Voice language, as 'es-MX'. Left out = en-US, as before. */
+  lang?: string
 }
 
 /**
@@ -68,12 +70,15 @@ export function speak(text: string, opts?: SpeakOptions): void {
   const utterance = new SpeechSynthesisUtterance(text)
   utterance.rate = rate
   utterance.pitch = 1.25      // Higher pitch — softer, more child-friendly
-  utterance.lang = 'en-US'
+  const lang = opts?.lang ?? 'en-US'
+  const base = lang.slice(0, 2)
+  utterance.lang = lang
   utterance.volume = 0.7      // Softer volume — not jarring
 
   // Pick the softest, most child-friendly voice available
   const voices = window.speechSynthesis.getVoices()
-  const preferredVoice = voices.find(
+  // Another language never falls back to an English voice: utterance.lang alone picks the device's own.
+  const preferredVoice = base !== 'en' ? voices.find(v => v.lang === lang) || voices.find(v => v.lang.startsWith(base)) : voices.find(
     // Samantha is Apple's softest female voice (iPad/Mac)
     v => v.lang.startsWith('en') && v.name.includes('Samantha')
   ) || voices.find(
