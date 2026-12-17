@@ -149,6 +149,8 @@ export const useGameStore = create<GameState>((set, get) => ({
 
   endGame: () => {
     const state = get()
+    // A second tap on the last button ends the same game again: it has already been paid.
+    if (!state.isPlaying) return { stars: 0, timeBonus: false }
     const percentage = state.correctAnswers / state.totalProblems
 
     // Calculate stars

@@ -2,6 +2,8 @@
 import type { MathOperation, InteractionType, Module } from '@/lib/constants/levels'
 import type { MathProblem } from '@/lib/stores/gameStore'
 import { getWorldById } from '@/lib/constants/worlds'
+import { drawNew, questionKey } from '@/lib/games/noRepeat'
+import { lastGame, rememberGame } from '@/lib/games/sums'
 
 // THEMED OBJECT COLLECTIONS - Huge variety, organized by world!
 const WORLD_OBJECTS: Record<string, string[][]> = {
@@ -58,35 +60,16 @@ const WORLD_OBJECTS: Record<string, string[][]> = {
 }
 
 // Session-based object tracker to prevent repeats
-let sessionUsedObjects: Set<string> = new Set()
+const sessionUsedObjects: Set<string> = new Set()
 let lastObjectIndex = 0
 
-// Session-based problem tracker to prevent commutative duplicates (2+1 vs 1+2)
-// Stores canonical form: "operation:min:max" where min <= max
+// Questions of this game and of the one before (2+1 counts as 1+2)
 let sessionUsedProblems: Set<string> = new Set()
+let previousProblems: Set<string> = new Set()
 
-// Get canonical form of a problem (normalizes commutative operations)
-function getCanonicalForm(operation: MathOperation, num1: number, num2: number): string {
-  // For commutative operations (addition, multiplication), always put smaller number first
-  if (operation === 'addition' || operation === 'multiplication') {
-    const min = Math.min(num1, num2)
-    const max = Math.max(num1, num2)
-    return `${operation}:${min}:${max}`
-  }
-  // For non-commutative operations (subtraction), order matters
-  return `${operation}:${num1}:${num2}`
-}
-
-// Check if this problem (or its commutative equivalent) was already used
-function isProblemUsed(operation: MathOperation, num1: number, num2: number): boolean {
-  const canonical = getCanonicalForm(operation, num1, num2)
-  return sessionUsedProblems.has(canonical)
-}
-
-// Mark a problem as used
-function markProblemUsed(operation: MathOperation, num1: number, num2: number): void {
-  const canonical = getCanonicalForm(operation, num1, num2)
-  sessionUsedProblems.add(canonical)
+/** Numbers for a question that is new to this game and the last one, if the range allows. */
+function newNumbers(operation: MathOperation, draw: () => [number, number]): [number, number] {
+  return drawNew(draw, ([a, b]) => questionKey(operation, a, b), sessionUsedProblems, previousProblems)
 }
 
 // Get a unique object that hasn't been used this session
@@ -183,7 +166,7 @@ function generateCountingProblem(
   interactionType: InteractionType,
   worldId: string
 ): MathProblem {
-  const count = randomInt(min, max)
+  const [count] = newNumbers('counting', () => [randomInt(min, max), 0])
 
   // Use unique object for this problem
   const object = getUniqueObject(worldId)
@@ -217,18 +200,11 @@ function generateAdditionProblem(
   worldId: string
 ): MathProblem {
   // For single digit, keep both numbers small
-  // Retry up to 20 times to find a unique (non-duplicate) problem
-  let num1: number, num2: number, attempts = 0
   const maxNum = Math.min(max, 9)
-
-  do {
-    num1 = randomInt(min, maxNum)
-    num2 = randomInt(min, Math.min(max - num1, maxNum))
-    attempts++
-  } while (isProblemUsed('addition', num1, num2) && attempts < 20)
-
-  // Mark this problem as used (canonical form handles 2+1 vs 1+2)
-  markProblemUsed('addition', num1, num2)
+  const [num1, num2] = newNumbers('addition', () => {
+    const first = randomInt(min, maxNum)
+    return [first, randomInt(min, Math.min(max - first, maxNum))]
+  })
 
   const answer = num1 + num2
 
@@ -262,8 +238,10 @@ function generateSubtractionProblem(
   worldId: string
 ): MathProblem {
   // Ensure num1 >= num2 for no negative results
-  const num1 = randomInt(Math.max(min, 2), max)
-  const num2 = randomInt(1, num1 - 1)
+  const [num1, num2] = newNumbers('subtraction', () => {
+    const first = randomInt(Math.max(min, 2), max)
+    return [first, randomInt(1, first - 1)]
+  })
   const answer = num1 - num2
 
   // For subtraction, answers are always between 0 and max
@@ -312,17 +290,7 @@ function generateMultiplicationProblem(
       multiplier = [2, 5, 10][randomInt(0, 2)] // Mixed
   }
 
-  // Retry up to 20 times to find a unique (non-duplicate) problem
-  let num1: number, attempts = 0
-  const num2 = multiplier
-
-  do {
-    num1 = randomInt(min, max)
-    attempts++
-  } while (isProblemUsed('multiplication', num1, num2) && attempts < 20)
-
-  // Mark this problem as used (canonical form handles 3×5 vs 5×3)
-  markProblemUsed('multiplication', num1, num2)
+  const [num1, num2] = newNumbers('multiplication', () => [randomInt(min, max), multiplier])
 
   const answer = num1 * num2
 
@@ -381,20 +349,8 @@ function generateDivisionProblem(
 
   // Generate the quotient (answer) first, then calculate dividend
   // This ensures we always get whole number answers!
-  let quotient: number, attempts = 0
-  const num2 = divisor
-
-  do {
-    quotient = randomInt(min, max) // This will be our answer
-    attempts++
-  } while (isProblemUsed('division', quotient * num2, num2) && attempts < 20)
-
-  // num1 (dividend) = quotient × divisor (ensures clean division)
-  const num1 = quotient * num2
-  const answer = quotient
-
-  // Mark this problem as used
-  markProblemUsed('division', num1, num2)
+  const [num1, num2] = newNumbers('division', () => [randomInt(min, max) * divisor, divisor])
+  const answer = num1 / num2
 
   // For division, wrong answers should be close to correct quotient
   const maxPossibleQuotient = max
@@ -427,7 +383,8 @@ export function generateProblems(
 ): MathProblem[] {
   // Reset session tracking for fresh game
   sessionUsedObjects.clear()
-  sessionUsedProblems.clear() // Reset commutative duplicate tracker
+  sessionUsedProblems = new Set()
+  previousProblems = new Set(lastGame())
   lastObjectIndex = Math.floor(Math.random() * 20)
 
   const problems: MathProblem[] = []
@@ -517,6 +474,7 @@ export function generateProblems(
     problems.push(problem)
   }
 
+  rememberGame([...sessionUsedProblems])
   // SHUFFLE the problems order for unpredictability!
   return shuffleArray(problems).map((p, idx) => ({ ...p, id: idx }))
 }
@@ -531,7 +489,8 @@ export function generatePracticeProblems(
 ): MathProblem[] {
   // Reset session tracking
   sessionUsedObjects.clear()
-  sessionUsedProblems.clear() // Reset commutative duplicate tracker
+  sessionUsedProblems = new Set()
+  previousProblems = new Set(lastGame())
 
   const difficultyRanges = {
     easy: { min: 1, max: 5 },
@@ -610,5 +569,6 @@ export function generatePracticeProblems(
     problems.push(problem)
   }
 
+  rememberGame([...sessionUsedProblems])
   return problems
 }
