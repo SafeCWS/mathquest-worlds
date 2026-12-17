@@ -94,6 +94,7 @@ Not counted: opening a page, `TableExplorer` (looking at a table), `DiagnosticQu
 | `setPin` | `const r = await setPin(pin, pinPermit)`; `r.reason`: `format`, `too-easy`, `code`, `offline`, `storage`, `unavailable`. `r.kept` is gone: `ok` means saved |
 | `startNewPin` | `const fields = startNewPin()`, right before `signIn`, only for a new PIN. `null` = this iPad cannot save a PIN |
 | `endNewPin` | `endNewPin()`: nothing typed up to now may set a PIN. At once, no server. Replaces `spendCode`, which is gone |
+| `newPinOpen` | `newPinOpen()` when the new-PIN page opens: `false` = go to the emailed code before any digit is typed. `true` is no promise: `pinPermit`/`setPin` still ask the server |
 | `tooEasy`, `TRIES`, `WAITS_MS` | `tooEasy('1234') // true`; 5 tries, then 5 min, 15 min, 1 hour |
 
 The signed session remembers what a code was typed for. Only a code typed for a new PIN can set or replace one:

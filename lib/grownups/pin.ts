@@ -80,6 +80,18 @@ export function startNewPin(): NewPinFields | null {
   return isOpen(turn) ? { purpose: 'new-pin', turn } : null
 }
 
+/**
+ * Can a code typed on this iPad still set a PIN? For the new-PIN page when it opens: false = back to the
+ * emailed code before any digit is typed. true is no promise: only the server knows if 10 minutes are over.
+ */
+export function newPinOpen(): boolean {
+  try {
+    return isOpen(window.localStorage.getItem(TURN_KEY) ?? '')
+  } catch {
+    return false
+  }
+}
+
 /** Nothing typed up to now may set a PIN any more. Needs no server and no waiting, so it also works while the page closes. */
 export function endNewPin(): void {
   for (const p of places) {
