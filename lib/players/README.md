@@ -56,6 +56,15 @@ The first look comes from the old character until `dress` is used. The old chara
 | `todayOf`, `DAILY_GOAL` (`today`) | `const { streak, best, games, goalDone, answers } = todayOf(useProgressStore())`; `answers: null` = "No games yet today." |
 | `savedWorldId`, `screenWorldId` (`worlds`) | `savedWorldId('cat') // 'lovelycat'` |
 
+Levels 3 to 6 keep the older 3-question games. Pass the level's own sums, or the game uses the child's saved choice:
+
+| Level | Call (`@/lib/logic/gameShuffle`) |
+|---|---|
+| 3 Take Away Time | `generateShuffledSequence(worldId, count, 'easy', ['subtraction'])`: from 10 at most |
+| 4 Big Numbers | `generateShuffledSequence(worldId, count, 'hard', ['addition'])`: 10 to 25 + 10 to 25 |
+| 5 Times Tables | `generateShuffledSequence(worldId, count, 'easy', ['multiplication'])`: 1 to 10 × 2, 5 or 10 |
+| 6 Fair Shares | `generateShuffledSequence(worldId, count, 'easy', ['division'])`: shared by 2, 5 or 10, no remainder |
+
 A question: `{ nums, answer, choices, fade, key, twin }`, as in the approved copy.
 
 ## Grown-up PIN: `@/lib/grownups/pin`, `@/lib/auth/pinPermit`
