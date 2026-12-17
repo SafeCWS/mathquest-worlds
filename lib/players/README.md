@@ -91,18 +91,29 @@ Not counted: opening a page, `TableExplorer` (looking at a table), `DiagnosticQu
 |---|---|
 | `pinStatus` | `const { isSet, triesLeft, waitMs } = pinStatus()`; not set = go to the emailed code |
 | `checkPin` | `const r = await checkPin('4071')`; `r.reason`: `wrong`, `wait`, `not-set`, `unavailable` |
-| `setPin` | `const r = await setPin(pin, pinPermit)`; `r.reason`: `format`, `too-easy`, `code`, `offline`, `unavailable` |
-| `spendCode` | `await spendCode(pinPermit)` uses the sign-in up without setting a PIN. `false` = no answer from the server: call again |
+| `setPin` | `const r = await setPin(pin, pinPermit)`; `r.reason`: `format`, `too-easy`, `code`, `offline`, `storage`, `unavailable`. `r.kept` is gone: `ok` means saved |
+| `startNewPin` | `const fields = startNewPin()`, right before `signIn`, only for a new PIN. `null` = this iPad cannot save a PIN |
+| `endNewPin` | `endNewPin()`: nothing typed up to now may set a PIN. At once, no server. Replaces `spendCode`, which is gone |
 | `tooEasy`, `TRIES`, `WAITS_MS` | `tooEasy('1234') // true`; 5 tries, then 5 min, 15 min, 1 hour |
 
-Any sign-in could set a PIN for 10 minutes, also when a child has the iPad by then. So call `spendCode(pinPermit)`:
+The signed session remembers what a code was typed for. Only a code typed for a new PIN can set or replace one:
 
-- right after every ordinary sign-in when `pinStatus().isSet`, before the page moves on;
-- when the first-PIN page is cancelled or left without a PIN (Back, closing, going home).
+```ts
+const fields = startNewPin() // every time the code is sent in, also after a wrong code
+if (!fields) return notSaved() // blocked or full storage
+const r = await signIn('credentials', { email, code, ...fields, redirect: false })
+if (!r || r.error) endNewPin()
+```
 
-Do not call it on `/grownups/code`: a code typed there is the only one that may replace a PIN.
+| Where | Sign in with |
+|---|---|
+| Login, and `pinStatus().isSet` is false | `...fields`. If `fields` is `null`: sign in without them and skip the PIN page |
+| `/grownups/code` | always `...fields` |
+| Every other sign-in | nothing extra. It can never set a PIN; there is nothing to use up |
 
-`code` means: send an emailed code, call `signIn('credentials', { email, code, redirect: false })`, then `setPin` again. One sign-in sets one PIN.
+Call `endNewPin()` on the new-PIN page when it is cancelled or left: Cancel, `pagehide`, the page getting hidden, and unmount. Not on `pagehide` of the login or code page: moving on to the new-PIN page also fires it. In development React unmounts every page once right after opening it, so on unmount wait a moment: `setTimeout(() => { if (!here.current) endNewPin() })`.
+
+The permission belongs to one browser tab on one iPad. It survives a reload and a full page load in that tab, and ends with `setPin`, `endNewPin`, a newer `startNewPin`, closing the tab, or after 10 minutes on the server's clock. The iPad's clock plays no part. `code` from `setPin` means: ask for a new emailed code. One code sets one PIN.
 
 A PIN kept on the iPad is a barrier for a child, not real security. Anything that matters must ask the server for an emailed code. The analytics store has no PIN any more: `parentPin`, `setParentPin`, `verifyPin` and the 1234 default are gone. There is one PIN per iPad, for every child, and none until a grown-up sets it. On the logic branch two files were changed only so that it compiles; replace them with the approved screens:
 
