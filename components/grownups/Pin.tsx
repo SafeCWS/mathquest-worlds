@@ -53,6 +53,13 @@ export function PinPad({ title, lead, note, locked, onFull, back, home, onBack, 
   )
 }
 
+/** True once Home was tapped or the screen has closed: a PIN still being checked or saved then opens nothing. */
+function useGone() {
+  const gone = useRef(false)
+  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
+  return gone
+}
+
 /** Everything inside waits behind the PIN. Leaving the grown-up area locks it again (useLockOnLeave). */
 export function Locked({ children }: { children?: ReactNode }) {
   const t = useTranslations('social.pin')
@@ -63,22 +70,21 @@ export function Locked({ children }: { children?: ReactNode }) {
   const [left, setLeft] = useState(first.triesLeft)
   const [until, setUntil] = useState(() => Date.now() + first.waitMs)
   const wait = useCountdown(until)
-  const gone = useRef(false) // Home was tapped or the screen has closed: a PIN still being checked then opens nothing
-  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
+  const goneRef = useGone()
   const noPin = !unlocked && !first.isSet // no PIN on this iPad yet: a grown-up makes one, after an emailed code
   useEffect(() => { if (noPin) router.replace(NEW_PIN) }, [noPin, router])
   if (unlocked) return children
   if (noPin) return null
   const check = async (pin: string) => {
     const r = await checkPin(pin)
-    if (gone.current || document.hidden) return
+    if (goneRef.current || document.hidden) return
     if (r.ok) return useGrown.setState({ unlocked: true })
     if (r.reason === 'wrong') return setLeft(r.triesLeft)
     if (r.reason === 'wait') { setLeft(TRIES); return setUntil(Date.now() + r.waitMs) }
     router.replace(NEW_PIN)
   }
   return (
-    <PinPad title={t('title')} lead={t('lead')} home back={tc('home')} onBack={() => { gone.current = true; router.push('/') }} locked={!!wait} onFull={check}
+    <PinPad title={t('title')} lead={t('lead')} home back={tc('home')} onBack={() => { goneRef.current = true; router.push('/') }} locked={!!wait} onFull={check}
       note={wait ? t('wait', { time: wait.clock }) : left < TRIES ? t('wrong', { n: left }) : undefined}>
       <Btn kind="quiet" onClick={() => router.push(NEW_PIN)} data-testid="pin-forgot">{t('forgot')}</Btn>
     </PinPad>
@@ -90,6 +96,7 @@ export function NewPin({ onSaved, onBack }: { onSaved: () => void; onBack: () =>
   const t = useTranslations('social.pin')
   const tc = useTranslations('common')
   const router = useRouter()
+  const goneRef = useGone()
   const [first, setFirst] = useState('')
   const [note, setNote] = useState<'easy' | 'noMatch' | 'notSaved' | 'offline' | ''>('')
   const again = (why: typeof note) => { setFirst(''); setNote(why) }
@@ -101,12 +108,13 @@ export function NewPin({ onSaved, onBack }: { onSaved: () => void; onBack: () =>
     }
     if (pin !== first) return again('noMatch')
     const r = await savePin(pin, pinPermit)
+    if (goneRef.current) return
     if (r.ok) return r.kept ? onSaved() : again('notSaved')
     if (r.reason === 'code') return router.replace(NEW_PIN)
     again(r.reason === 'offline' ? 'offline' : r.reason === 'too-easy' ? 'easy' : 'notSaved')
   }
   return (
     <PinPad key={first ? 'again' : 'choose'} title={t(first ? 'repeat' : 'newTitle')} lead={t(first ? 'repeatLead' : 'newLead')} note={note ? t(note) : undefined} onFull={full}
-      back={tc(first ? 'back' : 'cancel')} onBack={() => { if (first) again(''); else onBack() }} />
+      back={tc(first ? 'back' : 'cancel')} onBack={() => { if (first) return again(''); goneRef.current = true; onBack() }} />
   )
 }

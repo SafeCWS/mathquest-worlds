@@ -6,7 +6,8 @@ import { CodeScreen, sendCode } from '@/components/grownups/Code'
 import { Still } from '@/components/Pic3D'
 import { Stage } from '@/components/Stage'
 import { Bar, Icon, Lang } from '@/components/ui'
-import { pinStatus } from '@/lib/grownups/pin'
+import { pinPermit } from '@/lib/auth/pinPermit'
+import { pinStatus, spendCode } from '@/lib/grownups/pin'
 import { safeCallbackUrl } from '@/lib/navigation/safeCallbackUrl'
 
 /** After signing in: the first PIN when this iPad has none, then the page that was asked for, or "Who's playing?". */
@@ -15,6 +16,15 @@ function nextPage(): string {
   const asked = new URL(safeCallbackUrl(new URLSearchParams(search).get('callbackUrl'), origin), origin)
   const to = asked.pathname === '/' ? new URL('/who', origin) : asked
   return pinStatus().isSet ? to.href : `${origin}/grownups/pin?first=1&to=${encodeURIComponent(to.pathname + to.search)}`
+}
+
+/** With a PIN already set, an ordinary sign-in must not be able to replace it: its code is used up before the page moves on. */
+async function done() {
+  for (let i = 0; i < 3 && pinStatus().isSet; i++) {
+    if (await spendCode(pinPermit)) break
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  window.location.assign(nextPage())
 }
 
 // A grown-up signs in once per iPad: email, the emailed code, then her first PIN.
@@ -39,7 +49,7 @@ export function Login() {
     setWaitSec(sent.waitSec)
     setStep('code')
   }
-  if (step === 'code') return <CodeScreen action={tf('sign-in')} email={email.trim()} waitSec={waitSec} back={tc('back')} onBack={() => setStep('email')} onDone={() => window.location.assign(nextPage())} testid="login-go" foot={t('remember')} />
+  if (step === 'code') return <CodeScreen action={tf('sign-in')} email={email.trim()} waitSec={waitSec} back={tc('back')} onBack={() => setStep('email')} onDone={done} testid="login-go" foot={t('remember')} />
   return (
     <main className="over" data-step="email">
       <Stage world="jungle" />
