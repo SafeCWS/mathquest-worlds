@@ -189,7 +189,7 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 }
 
 /* ---------- level map ---------- */
-.mq .mapp { min-height: 100dvh; overflow-x: clip; } .mq .trail { min-height: 692px; } .mq .trail--phone { min-height: 700px; } .mq .trail--portrait { min-height: 940px; } /* the size it was drawn for; shorter screens scroll */ .mq .mapp .pet { display: none; }
+.mq .mapp { min-height: 100dvh; overflow-x: clip; } .mq .trail { min-height: 692px; } .mq .trail--phone { min-height: 700px; } .mq .trail--phone.trail--more { min-height: 864px; } .mq .trail--portrait { min-height: 940px; } /* the size it was drawn for; shorter screens scroll */ .mq .mapp .pet { display: none; }
 .mq .place { text-align: center; } .mq .place h1 { font-size: 32px; line-height: 40px; font-weight: 700; } .mq .place p { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--mq-ink-2); }
 .mq .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .mq .facts { position: relative; z-index: 2; margin: 16px auto 0; display: flex; gap: 4px 24px; align-items: center; justify-content: center; flex-wrap: wrap; background: white; border-radius: var(--mq-r-label); padding: 8px 16px; font-size: 16px; line-height: 24px; font-weight: 500; }

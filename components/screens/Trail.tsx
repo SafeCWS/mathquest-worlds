@@ -70,7 +70,8 @@ export function Trail() {
         mid={<div className="place"><h1>{title}</h1><p>{line}</p></div>}
         right={<><Lang /><span className="pill wide-only"><Pic who={me} size={40} head />{name(me)}</span></>} />
       <p className="facts num" data-testid="facts"><span><StarArt size={24} />{t('starsHere', { n: me.starsIn(id) })}</span><span>{t('levelsPlayed', { n: me.playedIn(id) })}</span></p>
-      <div className={`trail trail--${size}`} data-testid="trail">
+      {/* trail--more: the label with both Play and "More games" needs more room on a phone */}
+      <div className={`trail trail--${size}${here < 2 ? ' trail--more' : ''}`} data-testid="trail">
         <svg className="trail__path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{[0, 1].map((k) => <path key={k} d={'M' + stones.map((s) => `${s.x} ${s.y}`).join('L')} vectorEffect="non-scaling-stroke" />)}</svg>
         <div className="trail__her" style={{ left: `${her.x}%`, top: `${her.y}%` }} aria-hidden="true"><Live who={me.who} look={size === 'phone' ? { ...me.look, pet: '' } : me.look} e="happy" size={size === 'phone' ? 96 : size === 'stage' ? 190 : 150} /></div>
         {stones.map((s, i) => {
