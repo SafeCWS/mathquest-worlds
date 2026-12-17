@@ -1,6 +1,8 @@
 // Web Audio API Sound Generator for MathQuest Worlds
 // Generates fun sounds programmatically - no audio files needed!
 
+import { ipadKey } from '@/lib/players/keys'
+
 class WebAudioSoundManager {
   private audioContext: AudioContext | null = null
   private masterGain: GainNode | null = null
@@ -13,7 +15,7 @@ class WebAudioSoundManager {
       // Safari "Block All Cookies" throws on ANY localStorage access — at module load.
       let saved: string | null = null
       try {
-        saved = localStorage.getItem('mathquest-sound-settings')
+        saved = localStorage.getItem(ipadKey('mathquest-sound-settings'))
       } catch {
         // storage blocked: use defaults
       }
@@ -69,7 +71,7 @@ class WebAudioSoundManager {
   private saveSettings() {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('mathquest-sound-settings', JSON.stringify({
+        localStorage.setItem(ipadKey('mathquest-sound-settings'), JSON.stringify({
           soundEnabled: this._soundEnabled,
           volume: this._volume
         }))

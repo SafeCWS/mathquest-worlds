@@ -1,6 +1,7 @@
 // World progression state store
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { WORLDS, World, isWorldUnlocked, getWorldById } from '@/lib/constants/worlds'
 import { safeJSONStorage } from './safeStorage'
 import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } from './savedState'
@@ -169,7 +170,7 @@ export const useWorldStore = create<WorldState>()(
       }
     }),
     {
-      name: 'mathquest-worlds',
+      name: playerKey('mathquest-worlds'),
       version: 1, // do not raise: see savedState.ts
       storage: safeJSONStorage<WorldState>(),
       migrate: (persisted) => persisted as WorldState,

@@ -1,6 +1,7 @@
 // Daily Challenge State Store
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
+import { playerKey } from '@/lib/players/keys'
 import {
   DailyChallenge,
   generateDailyChallenge,
@@ -176,7 +177,7 @@ export const useDailyChallengeStore = create<DailyChallengeState>()(
       }
     }),
     {
-      name: 'mathquest-daily-challenge',
+      name: playerKey('mathquest-daily-challenge'),
       version: 1
     }
   )

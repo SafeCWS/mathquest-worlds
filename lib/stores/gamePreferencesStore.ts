@@ -5,6 +5,7 @@
 // each tampered field falls back to its default on load.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { safeJSONStorage } from './safeStorage'
 
 export type SoundPreference = 'on' | 'off' | 'music-only' | 'sfx-only'
@@ -144,7 +145,7 @@ export const useGamePreferencesStore = create<GamePreferencesState>()(
       resetPreferences: () => set(defaultPreferences)
     }),
     {
-      name: 'mathquest-preferences',
+      name: playerKey('mathquest-preferences'),
       version: 1,
       storage: safeJSONStorage<PersistedPreferences>(),
       partialize: (s) => {

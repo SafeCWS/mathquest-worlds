@@ -13,6 +13,7 @@
  * Style follows the real app's lib/sounds/webAudioSounds.ts (oscillator + gain envelope),
  * with softer attacks and exponential decays so nothing clicks or sounds harsh for kids.
  */
+import { ipadKey } from '@/lib/players/keys'
 
 type Ctx = AudioContext
 
@@ -27,7 +28,7 @@ let volume = 0.6
 function readInitialMuted(): boolean {
   try {
     if (typeof window === 'undefined' || !window.localStorage) return false
-    const raw = window.localStorage.getItem('mathquest-sound-settings')
+    const raw = window.localStorage.getItem(ipadKey('mathquest-sound-settings'))
     if (!raw) return false
     const parsed = JSON.parse(raw) as { soundEnabled?: unknown }
     return parsed.soundEnabled === false

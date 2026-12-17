@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
+import { playerKey } from '@/lib/players/keys'
 
 interface ShopItem {
   id: string;
@@ -47,7 +48,7 @@ export const useEconomyStore = create<EconomyState>()(
         })),
     }),
     {
-      name: 'mathquest-economy-v1', // Key in localStorage
+      name: playerKey('mathquest-economy-v1'),
       storage: createJSONStorage(() => localStorage), // Explicit storage
     }
   )

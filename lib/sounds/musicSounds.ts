@@ -1,6 +1,8 @@
 // Musical Sound Effects for MathQuest - REAL MELODIES!
 // Inspired by games like CodeSpark, Monument Valley, and Nintendo games
 
+import { ipadKey } from '@/lib/players/keys'
+
 class MusicManager {
   private audioContext: AudioContext | null = null
   private masterGain: GainNode | null = null
@@ -13,7 +15,7 @@ class MusicManager {
       // Safari "Block All Cookies" throws on ANY localStorage access — at module load.
       let saved: string | null = null
       try {
-        saved = localStorage.getItem('mathquest-music-settings')
+        saved = localStorage.getItem(ipadKey('mathquest-music-settings'))
       } catch {
         // storage blocked: use defaults
       }
@@ -67,7 +69,7 @@ class MusicManager {
   private saveSettings() {
     if (typeof window !== 'undefined') {
       try {
-        localStorage.setItem('mathquest-music-settings', JSON.stringify({
+        localStorage.setItem(ipadKey('mathquest-music-settings'), JSON.stringify({
           musicEnabled: this._musicEnabled,
           volume: this._volume
         }))

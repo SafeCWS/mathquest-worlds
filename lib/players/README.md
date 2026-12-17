@@ -1,0 +1,80 @@
+# What the v3 screens call
+
+Import only what is listed here. World ids in saves are `lovelycat`, `jungle`, `space`, ...; level ids are 1 to 6.
+
+## Rules that protect a child's stars
+
+1. Never write `localStorage` yourself, and never type a save name. `playerKey()` / `ipadKey()` in `lib/players/keys.ts` name every save; a test fails otherwise.
+2. `switchPlayer()` is the only way to change child. It loads the page again. Do not use `router.push` for it.
+3. `finishGame()` is the only call at the end of a Level 1 or 2 game. Do not also call `addStars`, `recordGameComplete`, `recordLevelComplete` or `updateStreak`.
+4. `current: null` from `usePlayers()` (once `ready`) means we cannot tell who is playing: show "Who's playing?" and nothing else.
+5. Do not call `updateStreak()` when a page opens, as today's home page does: the streak counts days with a finished game.
+
+## Players: `@/lib/players/...`
+
+| Export | Use |
+|---|---|
+| `usePlayers` (`usePlayers`) | `const { ready, players, current } = usePlayers()` |
+| `playerCard` (`card`) | `const { who, look, stars, level, streak } = playerCard(player)` for any child on the iPad |
+| `nicknameText`, `NICKNAMES` (`nicknames`) | `nicknameText(player.nick, locale)` gives "Blue Comet" or "Cometa Azul" |
+| `freeNicknames` (`players`) | `const choices = freeNicknames()`; empty = no more children |
+| `addPlayer`, `MAX_PLAYERS` (`players`) | `const r = addPlayer('moon'); if (!r.ok) show(r.reason) // 'full', 'nickname', 'storage'` |
+| `renamePlayer` (`players`) | `renamePlayer('p1', 'kite')`; false = taken, unknown, or could not be saved |
+| `switchPlayer` (`players`) | `if (!switchPlayer(player.id)) show('This iPad cannot save')`; goes to `/`, or `switchPlayer(id, '/worlds')` |
+| `currentPlayerId`, `playerKey`, `ipadKey` (`keys`) | for new saves only: `name: playerKey('mathquest-...')`, after adding the name to the list there |
+
+The old save may hold a name somebody typed (`characterName`). Do not show it; show the nickname.
+
+## Look: `@/lib/players/look`, lists in `@/lib/players/lookOptions`
+
+| Export | Use |
+|---|---|
+| `useLookStore` | `const { who, look, dress, _hasHydrated } = useLookStore()` |
+| `dress` | `dress({ who: 'pirate' })`, `dress({ look: { hair: '#000000' } })`, `dress({ look: { chair: undefined } })` takes it off |
+| `lookOf` | `const { who, look } = lookOf(sibling.id)` |
+| `startLook` | `startLook('moon')`: the look a new child starts from |
+| `saveLookFor` | `saveLookFor(r.player.id, 'astronaut', face)` right after `addPlayer`, before `switchPlayer` |
+| `cleanLook` | `cleanLook(anything)`: only known fields with listed values |
+| `OUTFITS EXTRAS PETS STYLES HAIRS EYES EYE_TINTS HEADS NOSES BROWS AIDS PRIMARY_COLORS SKIN_TONES READY` | the choices. `lib/kid3d` should import these, not copy them. `READY[].of` feeds the two filters and is never saved |
+
+The first look comes from the old character until `dress` is used. The old character is never changed.
+
+## Games, Levels 1 and 2: `@/lib/games/...`
+
+| Export | Use |
+|---|---|
+| `dealGame` (`deal`) | `const [game, setGame] = useState(() => dealGame(2, 'jungle'))`; deal again for "Play again" |
+| same, pass the iPad | `dealGame(2, world, { player: sibling.id, avoid: game.questions.map((q) => q.key) })` |
+| `rememberSum` (`sums`) | `rememberSum(q.key)` on every answer; `rememberSum(q.key, sibling.id)` on a sibling's turn |
+| `pointsFor` (`scoring`) | `pointsFor(right, ms, hints > 0)`: 10 to 5, hinted 5, wrong 0 |
+| `starsFor`, `isPass`, `playerLevel` (`scoring`) | `starsFor(9, 10) // 2`, `isPass(7, 10) // true`, `playerLevel(134) // 3` |
+| `QUESTIONS FULL_MS HINT_POINTS BAR_MS HOLD_RIGHT_MS HOLD_FAMILY_MS HOLD_WRONG_MS BANNER_MS` (`scoring`) | the approved times |
+| `finishGame` (`finish`) | `const done = finishGame(game, { correct, outOf: 10, points })`; safe to call twice |
+| result | `done.stars`, `done.total`, and when `done.isNew`: `openedWorld`, `openedLevel`, `passedLevel`. `null` = a sibling's turn, nothing counted |
+| `finishedGame` (`finish`) | `finishedGame(id)`: the same numbers after a reload, if the page kept `game.id` (for example `?game=`) |
+| `levelStates` (`finish`) | `levelStates(totalStars, pipsForLevel)[levelId - 1]`: `passed`, `next`, `games` or `stars` with what is left |
+| `todayOf`, `DAILY_GOAL` (`today`) | `const { streak, best, games, goalDone, answers } = todayOf(useProgressStore())`; `answers: null` = "No games yet today." |
+| `savedWorldId`, `screenWorldId` (`worlds`) | `savedWorldId('cat') // 'lovelycat'` |
+
+A question: `{ nums, answer, choices, fade, key, twin }`, as in the approved copy.
+
+## Grown-up PIN: `@/lib/grownups/pin`, `@/lib/auth/pinPermit`
+
+| Export | Use |
+|---|---|
+| `pinStatus` | `const { isSet, triesLeft, waitMs } = pinStatus()`; not set = go to the emailed code |
+| `checkPin` | `const r = await checkPin('4071')`; `r.reason`: `wrong`, `wait`, `not-set`, `unavailable` |
+| `setPin` | `const r = await setPin(pin, pinPermit)`; `r.reason`: `format`, `too-easy`, `code`, `offline`, `unavailable` |
+| `tooEasy`, `TRIES`, `WAITS_MS` | `tooEasy('1234') // true`; 5 tries, then 5 min, 15 min, 1 hour |
+
+`code` means: send an emailed code, call `signIn('credentials', { email, code, redirect: false })`, then `setPin` again. One sign-in sets one PIN.
+
+A PIN kept on the iPad is a barrier for a child, not real security. Anything that matters must ask the server for an emailed code. The old `verifyPin` / `parentPin` (default 1234) in the analytics store must go away with the old parent gate.
+
+## Saved per child
+
+`mathquest-` `progress`, `worlds`, `unlocks`, `multiplication`, `daily-challenge`, `daily-bonus`, `big-days-played`, `character`, `big-multiplication`, `dragon-hoard`, `emoji-theme`, `preferences`, `analytics-v1`, `economy-v1`, `look`, `sums`. The first child keeps these names; the next ones add `--p2`, `--p3`, ...
+
+## Saved per iPad
+
+`mathquest-players`, `mathquest-sound-settings`, `mathquest-music-settings`, `mathquest-grownup-pin`, `mq-big-voice`, and the language cookie.

@@ -10,6 +10,8 @@
 import type { PersistStorage, StorageValue } from 'zustand/middleware'
 
 const memory = new Map<string, string>()
+/** Names whose last write did not reach localStorage: what is there is older than memory. */
+const unsaved = new Set<string>()
 
 function local(): Storage | null {
   try {
@@ -22,7 +24,7 @@ function local(): Storage | null {
 /** Raw string read: localStorage when readable, otherwise the in-memory copy. Never throws. */
 export function safeGetItem(name: string): string | null {
   try {
-    const ls = local()
+    const ls = unsaved.has(name) ? null : local()
     const v = ls ? ls.getItem(name) : null
     if (v !== null) return v
   } catch {
@@ -31,18 +33,39 @@ export function safeGetItem(name: string): string | null {
   return memory.get(name) ?? null
 }
 
-/** Raw string write. Always kept in memory; a failed localStorage write is swallowed. */
-export function safeSetItem(name: string, value: string): void {
+/**
+ * Raw string write. Always kept in memory; a failed localStorage write is swallowed.
+ * true = it will still be there after a reload.
+ */
+export function safeSetItem(name: string, value: string): boolean {
   memory.set(name, value)
   try {
-    local()?.setItem(name, value)
+    const ls = local()
+    if (ls) {
+      ls.setItem(name, value)
+      unsaved.delete(name)
+      return true
+    }
   } catch {
     // quota full / blocked — the in-memory copy carries the session
+  }
+  unsaved.add(name)
+  return false
+}
+
+/** Every name in localStorage. Empty when it cannot be read. */
+export function storedNames(): string[] {
+  try {
+    const ls = local()
+    return ls ? Array.from({ length: ls.length }, (_, i) => ls.key(i)).filter((k): k is string => k !== null) : []
+  } catch {
+    return []
   }
 }
 
 export function safeRemoveItem(name: string): void {
   memory.delete(name)
+  unsaved.delete(name)
   try {
     local()?.removeItem(name)
   } catch {
