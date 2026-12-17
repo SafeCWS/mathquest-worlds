@@ -81,7 +81,7 @@
     "code": {
       "title": "Revise su correo", "lead": "Enviamos un código de 6 dígitos a {email}.", "leadList": "Si {email} está en la lista de familias, le llegará un código de 6 dígitos.", "label": "Código de 6 dígitos", "go": "Continuar",
       "wrong": "Ese código no funcionó. Revíselo o pida uno nuevo.", "short": "Escriba los 6 dígitos del código.", "failed": "El código no se revisó. Revise el internet e intente de nuevo.",
-      "sendFailed": "El código no se envió. Revise el internet y envíelo otra vez.", "resend": "Enviar un código nuevo", "resendWait": "Código nuevo en {n} s", "resent": "Código nuevo enviado.",
+      "sendFailed": "El código no se envió. Revise el internet y envíelo otra vez.", "resend": "Enviar un código nuevo", "resendWait": "Código nuevo en {n} s", "resent": "Código nuevo enviado.", "notSaved": "Este iPad no puede guardar un PIN. Apague la navegación privada e intente de nuevo.",
       "sendTitle": "Elija un PIN", "sendLead": "Le enviaremos un código de 6 dígitos a {email}. Escríbalo aquí y luego elija 4 números.", "send": "Enviar mi código",
       "for": { "sign-in": "Para iniciar sesión en este iPad", "new-pin": "Para elegir un PIN nuevo" }
     },

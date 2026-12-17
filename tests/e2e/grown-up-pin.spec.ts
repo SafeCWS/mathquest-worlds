@@ -45,6 +45,80 @@ test.describe('a sign-in cannot be used by a child to choose the PIN', () => {
   })
 })
 
+test.describe('the first PIN page is left while something is still under way', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  /** Server actions go out as a POST to the page itself; `hold` decides when each one may continue. */
+  const holdAnswers = (page: Page, hold: () => Promise<void>) => page.route('**/grownups/pin**', async (r) => { if (r.request().method() === 'POST') await hold(); await r.continue().catch(() => {}) })
+  const toFront = (page: Page) => page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true })
+    Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+  for (const when of ['before the server answered', 'while the PIN is being saved'] as const) {
+    test(`the iPad sleeps ${when}: no form, no open area`, async ({ page }) => {
+      test.setTimeout(180_000)
+      await page.waitForTimeout(61_000) // one code a minute for an address
+      let asked = 0, free = () => {}
+      const gate = new Promise<void>((r) => { free = r })
+      const holdAt = when === 'before the server answered' ? 1 : 0
+      let saving = false
+      await holdAnswers(page, async () => { asked++; if (holdAt || saving) await gate })
+      await signIn(page)
+      await page.waitForURL('**/grownups/pin**', { timeout: 60_000 })
+      if (!holdAt) {
+        await expect(page.getByTestId('pin')).toBeVisible({ timeout: 30_000 })
+        await typePin(page)
+        await expect(page.getByTestId('pin-boxes')).toHaveAttribute('data-n', '0')
+        saving = true
+        const before = asked
+        await typePin(page)
+        await expect.poll(() => asked).toBeGreaterThan(before)
+      } else await expect.poll(() => asked).toBeGreaterThan(0)
+      await toBackground(page)
+      await toFront(page) // a child wakes the iPad before the answer is there
+      free()
+      await expect(page.getByTestId('faces')).toBeVisible({ timeout: 30_000 })
+      await page.goto('/grownups/pin')
+      await tryToSet(page, '5938')
+      await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+      expect(await savedPin(page)).toBeNull()
+    })
+  }
+})
+
+test('with a PIN set and no internet right after the sign-in, the code still cannot replace it', async ({ page }) => {
+  test.setTimeout(150_000)
+  await page.goto('/who')
+  const before = await savedPin(page)
+  expect(before).not.toBeNull()
+  await page.getByTestId('signout').click()
+  await page.waitForURL('**/login**', { timeout: 30_000 })
+  await page.waitForTimeout(61_000) // one code a minute for an address
+  await page.route('**/*', (r) => (r.request().method() === 'POST' && !r.request().url().includes('/api/') ? r.abort('internetdisconnected') : r.continue())) // every server action fails
+  await signIn(page)
+  await page.waitForURL('**/who', { timeout: 60_000 })
+  await page.unroute('**/*')
+  await page.goto('/grownups/pin')
+  await tryToSet(page, '5938')
+  await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+  expect(await savedPin(page)).toBe(before)
+})
+
+test('the fourth digit typed just before the iPad sleeps does not open the area when it wakes', async ({ page }) => {
+  await page.goto('/grownups')
+  await expect(page.getByTestId('pin')).toBeVisible({ timeout: 30_000 })
+  await typePin(page)
+  await page.evaluate(() => {
+    for (const hidden of [true, false]) {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+  })
+  await page.waitForTimeout(2500)
+  await expect(page.getByTestId('pin')).toBeVisible()
+  await expect(page.getByTestId('grown-menu')).toHaveCount(0)
+})
+
 test('with a PIN set, a new sign-in cannot replace it', async ({ page }) => {
   test.setTimeout(150_000)
   await page.goto('/who')

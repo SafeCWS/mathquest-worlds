@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { signIn } from 'next-auth/react'
 import { useEffect, useRef, useState } from 'react'
 import { Bar, Btn, Icon, Lang } from '@/components/ui'
+import { endNewPin, startNewPin } from '@/lib/grownups/pin'
 import { useCountdown } from '@/lib/view/grown'
 
 const RESEND_SEC = 60
@@ -19,14 +20,16 @@ export async function sendCode(email: string): Promise<{ waitSec: number } | nul
   }
 }
 
-type Note = 'wrong' | 'short' | 'failed' | 'sendFailed' | 'resent' | ''
+type Note = 'wrong' | 'short' | 'failed' | 'sendFailed' | 'resent' | 'notSaved' | ''
 
 /**
  * The 6-digit code. Every rejected code gets the same line: it never says how many tries are left,
  * that a code is too old, or who is on the list (operator ruling 2026-10-22).
  * `action` is what the code is for, in words. `known`: the address of the open session, so nothing is given away.
+ * `newPin`: the code may set a PIN afterwards ('must' = it is for nothing else). Any other code never can.
+ * `onDone(maySet)`: false = this iPad cannot save a PIN, so there is no PIN step.
  */
-export function CodeScreen({ action, email, known, waitSec, back, onBack, onDone, testid = 'code-go', foot }: { action: string; email: string; known?: boolean; waitSec: number; back: string; onBack: () => void; onDone: () => void; testid?: string; foot?: string }) {
+export function CodeScreen({ action, email, known, newPin, waitSec, back, onBack, onDone, testid = 'code-go', foot }: { action: string; email: string; known?: boolean; newPin?: 'may' | 'must'; waitSec: number; back: string; onBack: () => void; onDone: (maySet: boolean) => void; testid?: string; foot?: string }) {
   const t = useTranslations('social.code')
   const [code, setCode] = useState('')
   const [note, setNote] = useState<Note>('')
@@ -40,9 +43,12 @@ export function CodeScreen({ action, email, known, waitSec, back, onBack, onDone
     e.preventDefault()
     if (busy) return
     if (code.length < 6) return setNote('short')
+    const fields = newPin ? startNewPin() : null // asked again for every try: only the latest one counts
+    if (newPin === 'must' && !fields) return setNote('notSaved')
     setBusy(true)
-    const result = await signIn('credentials', { email: email.trim(), code, redirect: false }).catch(() => undefined)
-    if (result && !result.error) return onDone() // stays busy: the next page is on its way
+    const result = await signIn('credentials', { email: email.trim(), code, ...fields, redirect: false }).catch(() => undefined)
+    if (result && !result.error) return onDone(!!fields) // stays busy: the next page is on its way
+    endNewPin()
     setBusy(false)
     if (result?.code === 'invalid') setCode('')
     setNote(result?.code === 'invalid' ? 'wrong' : 'failed')

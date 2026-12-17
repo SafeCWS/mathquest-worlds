@@ -4,13 +4,12 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Bar, Btn, Lang } from '@/components/ui'
-import type { PinPermit } from '@/lib/auth/freshSignIn'
 import { pinPermit } from '@/lib/auth/pinPermit'
-import { spendCode } from '@/lib/grownups/pin'
+import { endNewPin } from '@/lib/grownups/pin'
 import { safeCallbackUrl } from '@/lib/navigation/safeCallbackUrl'
 import { useGrown } from '@/lib/view/grown'
 import { CodeScreen, sendCode } from './Code'
-import { NEW_PIN, NewPin } from './Pin'
+import { NEW_PIN, NewPin, onAway } from './Pin'
 
 // When a code was sent. Kept for this tab only (sessionStorage), so it is not one of the iPad's saves in lib/players/keys.ts.
 // The grown-up reads the code in another app, and the iPad may reload the page meanwhile.
@@ -42,7 +41,7 @@ export function NewPinCode({ email }: { email: string }) {
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const back = () => router.push(useGrown.getState().unlocked ? '/grownups' : '/')
-  if (sent) return <CodeScreen action={t('for.new-pin')} email={email} known waitSec={sent.waitSec} back={tc('back')} onBack={back} onDone={() => { keepSent(null); router.push('/grownups/pin') }} />
+  if (sent) return <CodeScreen newPin="must" action={t('for.new-pin')} email={email} known waitSec={sent.waitSec} back={tc('back')} onBack={back} onDone={() => { keepSent(null); router.push('/grownups/pin') }} />
   const send = async () => {
     setBusy(true)
     setFailed(false)
@@ -67,13 +66,13 @@ export function NewPinCode({ email }: { email: string }) {
 }
 
 /**
- * Opens only right after an emailed code (sign-in, or "new PIN"). Leaving it in any way uses that code up:
- * Cancel, Back, a typed address, closing, or the iPad going to sleep. So a child who gets the iPad next cannot choose the PIN.
+ * Opens only right after an emailed code typed for a new PIN. Leaving it in any way ends that at once, without
+ * the server: Cancel, Back, a typed address, closing, or the iPad going to sleep, also before the server has
+ * answered. So a child who gets the iPad next cannot choose the PIN.
  */
 export function NewPinPage() {
   const router = useRouter()
   const [may, setMay] = useState(false)
-  const permit = useRef<PinPermit | null>(null) // kept, so using it up needs no internet and works while the page closes
   const here = useRef(true)
   const onwards = () => {
     const q = new URLSearchParams(window.location.search)
@@ -83,21 +82,19 @@ export function NewPinPage() {
   }
   useEffect(() => {
     here.current = true
-    const spend = () => { const p = permit.current; if (p) void spendCode(async () => p) }
-    const hidden = () => { if (document.hidden) { spend(); router.replace(onwards() ?? '/') } }
-    pinPermit().then((p) => {
-      permit.current = p
-      if (!here.current) return spend()
-      if (p.fresh) setMay(true)
+    let left = false
+    const leave = () => { left = true; endNewPin(); setMay(false); router.replace(onwards() ?? '/') }
+    const stop = onAway(leave)
+    if (document.hidden) leave() // hidden before this page was ready
+    else pinPermit().then((p) => {
+      if (left || !here.current) return
+      if (p.fresh && p.purpose === 'new-pin') setMay(true)
       else router.replace(NEW_PIN)
-    }, () => { if (here.current) router.replace(NEW_PIN) })
-    document.addEventListener('visibilitychange', hidden)
-    window.addEventListener('pagehide', spend)
+    }, () => { if (!left && here.current) setMay(true) }) // no answer: setPin asks again and says the internet is missing
     return () => {
       here.current = false
-      document.removeEventListener('visibilitychange', hidden)
-      window.removeEventListener('pagehide', spend)
-      spend() // after the PIN was saved this changes nothing
+      stop()
+      window.setTimeout(() => { if (!here.current) endNewPin() }) // in development React closes and opens a page once; that is not leaving
     }
   }, [router])
   if (!may) return null
@@ -106,5 +103,5 @@ export function NewPinPage() {
     if (!to) useGrown.setState({ unlocked: true, said: 'pinSaved' })
     router.push(to ?? '/grownups')
   }
-  return <NewPin onSaved={saved} onBack={() => router.push(onwards() ?? '/grownups')} />
+  return <NewPin onSaved={saved} onBack={() => { endNewPin(); router.push(onwards() ?? '/grownups') }} />
 }
