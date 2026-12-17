@@ -1,0 +1,21 @@
+// Safari "Block All Cookies": every look at localStorage throws. Playing must still work.
+import '../../stores/__tests__/blockedStorageShim'
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { openApp } from './page'
+
+test('blocked storage: one child can play, dress and earn stars; a second child is refused', async () => {
+  const app = openApp()
+  assert.equal(app.keys.currentPlayerId(), 'p1')
+  const game = app.deal.dealGame(2, 'cat')
+  app.sums.rememberSum(game.questions[0].key)
+  assert.deepEqual(app.sums.sumsSeen(), [game.questions[0].key])
+  assert.equal(app.finish.finishGame(game, { correct: 10, outOf: 10, points: 90 })?.total, 3)
+  assert.equal(app.finish.finishGame(game, { correct: 10, outOf: 10, points: 90 })?.total, 3)
+  app.look.useLookStore.getState().dress({ who: 'pirate' })
+  assert.equal(app.look.useLookStore.getState().who, 'pirate')
+  assert.deepEqual(app.players.addPlayer('kite'), { ok: false, reason: 'storage' })
+  assert.equal(app.players.readRoster().players.length, 1)
+  assert.equal(app.players.switchPlayer('p1', '/', () => {}), true)
+  assert.deepEqual(await app.pin.setPin('4071', async () => ({ fresh: true, codeAt: 5 })), { ok: true, kept: false })
+})
