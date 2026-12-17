@@ -20,7 +20,38 @@ export async function sendCode(email: string): Promise<{ waitSec: number } | nul
   }
 }
 
-type Note = 'wrong' | 'short' | 'failed' | 'sendFailed' | 'resent' | 'notSaved' | ''
+type Note = 'wrong' | 'short' | 'failed' | 'sendFailed' | 'resent' | 'notSaved' | 'left' | ''
+
+/**
+ * Whoever leaves while a typed code is being answered may not be the one who comes back. Then the new PIN is
+ * ended at once, not when the answer arrives: the page may be closed by then. `begin()` starts watching;
+ * `end()` says whether the page was left. Leaving before the code is sent in (to read the email) ends nothing.
+ */
+function useWatch() {
+  const step = useRef<'idle' | 'asking' | 'moving' | 'left'>('idle')
+  useEffect(() => {
+    const leave = () => { step.current = 'left'; endNewPin() }
+    const hidden = () => { if (document.hidden && (step.current === 'asking' || step.current === 'moving')) leave() }
+    // on the way to the next page the browser also fires pagehide, and then visibilitychange: that is not leaving
+    const closing = () => { if (step.current === 'asking') leave(); else step.current = 'idle' }
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', closing)
+    return () => {
+      document.removeEventListener('visibilitychange', hidden)
+      window.removeEventListener('pagehide', closing)
+      if (step.current === 'asking') leave()
+    }
+  }, [])
+  return {
+    begin: () => { step.current = 'asking' },
+    end: (ok: boolean) => {
+      const left = step.current === 'left' || document.hidden
+      if (left || !ok) endNewPin()
+      step.current = ok && !left ? 'moving' : 'idle'
+      return left
+    },
+  }
+}
 
 /**
  * The 6-digit code. Every rejected code gets the same line: it never says how many tries are left,
@@ -35,6 +66,7 @@ export function CodeScreen({ action, email, known, newPin, waitSec, back, onBack
   const [note, setNote] = useState<Note>('')
   const [busy, setBusy] = useState(false)
   const [again, setAgain] = useState(() => Date.now() + waitSec * 1000)
+  const watch = useWatch()
   const input = useRef<HTMLInputElement>(null)
   const soon = useCountdown(again)
   const bad = note === 'wrong' || note === 'short'
@@ -46,9 +78,12 @@ export function CodeScreen({ action, email, known, newPin, waitSec, back, onBack
     const fields = newPin ? startNewPin() : null // asked again for every try: only the latest one counts
     if (newPin === 'must' && !fields) return setNote('notSaved')
     setBusy(true)
+    watch.begin()
     const result = await signIn('credentials', { email: email.trim(), code, ...fields, redirect: false }).catch(() => undefined)
-    if (result && !result.error) return onDone(!!fields) // stays busy: the next page is on its way
-    endNewPin()
+    const ok = !!result && !result.error
+    const left = watch.end(ok)
+    if (ok && left && newPin === 'must') { setCode(''); setBusy(false); return setNote('left') }
+    if (ok) return onDone(!!fields && !left) // stays busy: the next page is on its way. Left meanwhile: signed in, but no PIN step
     setBusy(false)
     if (result?.code === 'invalid') setCode('')
     setNote(result?.code === 'invalid' ? 'wrong' : 'failed')

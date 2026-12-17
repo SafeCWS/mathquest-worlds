@@ -81,7 +81,7 @@
     "code": {
       "title": "Check your email", "lead": "We sent a 6-digit code to {email}.", "leadList": "If {email} is on the family list, a 6-digit code is on its way.", "label": "6-digit code", "go": "Continue",
       "wrong": "That code did not work. Check it, or send a new one.", "short": "Type all 6 digits of the code.", "failed": "The code was not checked. Check the internet and try again.",
-      "sendFailed": "The code was not sent. Check the internet and send it again.", "resend": "Send a new code", "resendWait": "New code in {n} s", "resent": "New code sent.", "notSaved": "This iPad cannot save a PIN. Turn off private browsing, then try again.",
+      "sendFailed": "The code was not sent. Check the internet and send it again.", "resend": "Send a new code", "resendWait": "New code in {n} s", "resent": "New code sent.", "notSaved": "This iPad cannot save a PIN. Turn off private browsing, then try again.", "left": "This page was left too soon. Send a new code to choose the PIN.",
       "sendTitle": "Choose a PIN", "sendLead": "We will send a 6-digit code to {email}. Type it here, then pick 4 numbers.", "send": "Send my code",
       "for": { "sign-in": "To sign in on this iPad", "new-pin": "To choose a new PIN" }
     },

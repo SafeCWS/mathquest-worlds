@@ -110,6 +110,71 @@ test('a grown-up replaces the PIN with a new code, and may read that code in ano
   await expect(page.getByTestId('grown-menu')).toBeVisible({ timeout: 15_000 })
 })
 
+// The sign-in itself is the real one; only its answer is held back, as on a slow line.
+for (const how of ['the iPad sleeps', 'Back is tapped', 'the page is closed'] as const) {
+  test(`${how} while the code for a new PIN is being answered: no PIN can be chosen`, async ({ page }) => {
+    test.setTimeout(150_000)
+    await page.waitForTimeout(61_000) // one code a minute for an address
+    await page.goto('/grownups/code')
+    const before = await savedPin(page)
+    await page.getByTestId('send-code').click({ timeout: 30_000 })
+    await expect(page.getByTestId('code-screen')).toBeVisible({ timeout: 30_000 })
+    let free = () => {}, asked = false
+    const gate = new Promise<void>((r) => { free = r })
+    await page.route('**/api/auth/callback/credentials**', async (r) => {
+      const res = await r.fetch() // the server has said yes already
+      asked = true
+      await gate
+      await r.fulfill({ response: res }).catch(() => {})
+    })
+    await page.getByTestId('code').fill(E2E_OTP_CODE)
+    await page.getByTestId('code-go').click()
+    await expect.poll(() => asked, { timeout: 30_000 }).toBe(true)
+    if (how === 'the iPad sleeps') {
+      await toBackground(page)
+      await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
+      free()
+      await expect(page.getByTestId('code-note')).toHaveAttribute('data-note', 'left', { timeout: 15_000 })
+      await expect(page.getByTestId('code-screen')).toBeVisible()
+    } else if (how === 'Back is tapped') {
+      await page.getByTestId('code-back').click()
+      await expect(page.getByTestId('stats')).toBeVisible({ timeout: 30_000 })
+      free()
+      await page.waitForTimeout(2500)
+      expect(new URL(page.url()).pathname).toBe('/')
+    } else {
+      await page.goto('/who')
+      free()
+    }
+    await page.goto('/grownups/pin')
+    await tryToSet(page, '5938')
+    await expect(page.getByTestId('send-screen').or(page.getByTestId('code-screen'))).toBeVisible({ timeout: 30_000 })
+    expect(await savedPin(page)).toBe(before)
+  })
+}
+
+test.describe('the first sign-in', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+  test('left while the code is being answered: signed in and able to play, without the PIN step', async ({ page }) => {
+    test.setTimeout(150_000)
+    await page.waitForTimeout(61_000) // one code a minute for an address
+    let free = () => {}, asked = false
+    const gate = new Promise<void>((r) => { free = r })
+    await page.route('**/api/auth/callback/credentials**', async (r) => { const response = await r.fetch(); asked = true; await gate; await r.fulfill({ response }) })
+    await signIn(page)
+    await expect.poll(() => asked, { timeout: 30_000 }).toBe(true)
+    await toBackground(page)
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')) })
+    free()
+    await expect(page.getByTestId('faces')).toBeVisible({ timeout: 30_000 })
+    expect(new URL(page.url()).pathname).toBe('/who')
+    await page.goto('/grownups/pin')
+    await tryToSet(page, '5938')
+    await expect(page.getByTestId('send-screen')).toBeVisible({ timeout: 30_000 })
+    expect(await savedPin(page)).toBeNull()
+  })
+})
+
 test('with a PIN set and no internet right after the sign-in, the code still cannot replace it', async ({ page }) => {
   test.setTimeout(150_000)
   await page.goto('/who')
