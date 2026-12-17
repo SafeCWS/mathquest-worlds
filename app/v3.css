@@ -221,7 +221,7 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 .mq .trail--portrait .stone--odd .stone__l, .mq .trail--phone .stone--odd .stone__l { left: auto; right: 64px; } .mq .trail--portrait .stone--next.stone--odd .stone__l { left: auto; right: 76px; }
 .mq .trail--portrait .trail__her { transform: translate(-50%, -50%); }
 .mq .trail--phone .stone__n { left: -40px; top: -40px; width: 80px; height: 80px; font-size: 32px; } .mq .trail--phone .stone--next .stone__n { left: -48px; top: -48px; width: 96px; height: 96px; font-size: 40px; }
-.mq .trail--phone .stone__l { left: 52px; width: 168px; } .mq .trail--phone .stone--odd .stone__l { right: 52px; } .mq .trail--phone .stone--here .stone__l { left: 140px; width: 142px; } .mq .trail--phone .stone--here.stone--odd .stone__l { left: auto; right: 140px; }
+.mq .trail--phone .stone__l { left: 52px; width: 168px; } .mq .trail--phone .stone--odd .stone__l { right: 52px; } .mq .trail--phone.trail--more .stone--passed:not(.stone--here) .stone__l { left: 68px; }.mq .trail--phone .stone--here .stone__l { left: 140px; width: 142px; } .mq .trail--phone .stone--here.stone--odd .stone__l { left: auto; right: 140px; }
 .mq .trail--portrait .stone__why, .mq .trail--phone .stone__why { left: 50%; right: auto; translate: -50% 0; bottom: 50%; margin-bottom: -40px; }
 .mq .locked { margin-block: auto; } .mq .locked .btn { margin-top: 8px; }
 .mq .sbar { width: 100%; height: 24px; border-radius: 999px; background: var(--mq-line); border: 2px solid var(--mq-ink); overflow: hidden; } .mq .sbar span { display: block; height: 100%; background: var(--mq-star); border-right: 2px solid var(--mq-ink); transform-origin: left; }
