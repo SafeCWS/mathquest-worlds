@@ -69,7 +69,12 @@ A question: `{ nums, answer, choices, fade, key, twin }`, as in the approved cop
 
 `code` means: send an emailed code, call `signIn('credentials', { email, code, redirect: false })`, then `setPin` again. One sign-in sets one PIN.
 
-A PIN kept on the iPad is a barrier for a child, not real security. Anything that matters must ask the server for an emailed code. The old `verifyPin` / `parentPin` (default 1234) in the analytics store must go away with the old parent gate.
+A PIN kept on the iPad is a barrier for a child, not real security. Anything that matters must ask the server for an emailed code. The analytics store has no PIN any more: `parentPin`, `setParentPin`, `verifyPin` and the 1234 default are gone. There is one PIN per iPad, for every child, and none until a grown-up sets it. On the logic branch two files were changed only so that it compiles; replace them with the approved screens:
+
+- `components/parent/ParentGate.tsx`: `const r = await checkPin(pin)`. Open only on `r.ok`. `not-set` and `unavailable` lead to the emailed code, `wait` shows `r.waitMs`. One check at a time: each call counts as a try.
+- `app/parent/page.tsx`: the "change PIN" box is gone. Setting or changing it belongs to the grown-ups area: `setPin(pin, pinPermit)` after an emailed code. Until that screen exists nobody can open `/parent` on an iPad without a PIN.
+
+`exportData()` gives only the play records.
 
 ## Saved per child
 

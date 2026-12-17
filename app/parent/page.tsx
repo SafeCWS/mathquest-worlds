@@ -40,8 +40,6 @@ export default function ParentDashboard() {
   const [authenticated, setAuthenticated] = useState(false)
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [showResetConfirm, setShowResetConfirm] = useState(false)
-  const [newPin, setNewPin] = useState('')
-  const [pinError, setPinError] = useState('')
 
   // Phase 4 yokoten cleanup: replace dead `mounted` flag with the
   // characterStore hydration gate. Auth gate (ParentGate) takes seconds
@@ -54,7 +52,7 @@ export default function ParentDashboard() {
   const { _hasHydrated, characterName, hasCreatedCharacter, resetCharacter } = useCharacterStore()
   const { totalStars, currentStreak, longestStreak, diagnosticResult, skillLevel, moduleProgress, resetProgress } = useProgressStore()
   const { worldProgress, resetWorldProgress } = useWorldStore()
-  const { totalTimePlayedMs, totalSessions, worldStats, operationStats, getWeeklyPlayTime, getStrengths, getAreasForPractice, getAccuracyTrend, getRecentSessions, setParentPin, exportData, resetAllAnalytics } = useAnalyticsStore()
+  const { totalTimePlayedMs, totalSessions, worldStats, operationStats, getWeeklyPlayTime, getStrengths, getAreasForPractice, getAccuracyTrend, getRecentSessions, exportData, resetAllAnalytics } = useAnalyticsStore()
 
   const handleExportData = useCallback(() => {
     const data = exportData()
@@ -68,17 +66,6 @@ export default function ParentDashboard() {
     document.body.removeChild(a)
     URL.revokeObjectURL(url)
   }, [exportData])
-
-  const handlePinChange = useCallback(() => {
-    if (!/^\d{4}$/.test(newPin)) {
-      setPinError(t('settings.pinFourDigits'))
-      return
-    }
-    setParentPin(newPin)
-    setNewPin('')
-    setPinError('')
-    alert(t('settings.pinUpdated'))
-  }, [newPin, setParentPin, t])
 
   const handleResetAll = useCallback(() => {
     resetProgress()
@@ -357,14 +344,6 @@ export default function ParentDashboard() {
 
           {activeTab === 'settings' && (
             <motion.div key="settings" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-4">
-              <div className="bg-white rounded-xl p-6 shadow-sm">
-                <h3 className="text-lg font-semibold text-slate-800 mb-4">{t('settings.changePin')}</h3>
-                <div className="flex gap-3">
-                  <input type="text" inputMode="numeric" maxLength={4} value={newPin} onChange={(e) => { setNewPin(e.target.value.replace(/\D/g, '')); setPinError('') }} placeholder={t('settings.newPinPlaceholder')} className="flex-1 px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                  <button onClick={handlePinChange} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">{t('settings.update')}</button>
-                </div>
-                {pinError && <p className="text-red-500 text-sm mt-2">{pinError}</p>}
-              </div>
               <div className="bg-white rounded-xl p-6 shadow-sm">
                 <h3 className="text-lg font-semibold text-slate-800 mb-4">{t('settings.exportData')}</h3>
                 <p className="text-slate-600 mb-4">{t('settings.exportDescription')}</p>
