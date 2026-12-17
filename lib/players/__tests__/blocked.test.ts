@@ -20,6 +20,7 @@ test('blocked storage: one child can play, dress and earn stars; a second child 
   assert.equal(app.players.readRoster().players.length, 1)
   assert.deepEqual(app.players.switchPlayer('p1', '/', () => assert.fail('a new page would lose the stars')), { ok: false, reason: 'unsaved' })
   assert.equal(app.pin.startNewPin(), null)
+  assert.equal(app.pin.newPinOpen(), false)
   assert.doesNotThrow(() => app.pin.endNewPin())
   assert.deepEqual(await app.pin.setPin('4071', async () => ({ fresh: true, codeAt: 5, purpose: 'new-pin', turn: 'x'.repeat(32) })), { ok: false, reason: 'code' })
   assert.equal(app.pin.pinStatus().isSet, false)

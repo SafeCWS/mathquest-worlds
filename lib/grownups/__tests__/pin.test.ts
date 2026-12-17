@@ -169,6 +169,19 @@ test('only the latest try counts, and a code typed on another iPad never does', 
   assert.deepEqual(await pin.setPin('4071', elsewhere), CODE)
 })
 
+test('newPinOpen: true from the code until it is used, ended, or the page is closed; also after a reload', async () => {
+  const { pin } = openApp()
+  assert.equal(pin.newPinOpen(), false)
+  for (const end of [() => pin.endNewPin(), () => tab.clear(), () => mem.clear()]) {
+    fresh(pin)
+    assert.equal(openApp().pin.newPinOpen(), true)
+    end()
+    assert.equal(openApp().pin.newPinOpen(), false)
+  }
+  await pin.setPin('4071', fresh(pin))
+  assert.equal(pin.newPinOpen(), false)
+})
+
 test('storage that cannot be written: no new PIN, and the one before stays', async (t) => {
   for (const full of [storage, tabStorage]) {
     const m = t.mock.method(full, 'setItem', () => { throw new DOMException('full', 'QuotaExceededError') })
