@@ -4,7 +4,6 @@ import { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ParentGate } from '@/components/parent/ParentGate'
 import { LanguageToggle } from '@/components/LanguageToggle'
 import { useAnalyticsStore } from '@/lib/stores/analyticsStore'
 import { useProgressStore } from '@/lib/stores/progressStore'
@@ -31,19 +30,19 @@ function formatDate(dateStr: string, locale: string): string {
 
 type TabType = 'overview' | 'skills' | 'worlds' | 'activity' | 'settings'
 
+/** Opens only behind the grown-up PIN: see layout.tsx. */
 export default function ParentDashboard() {
   const router = useRouter()
   const t = useTranslations('parent')
   const tCommon = useTranslations('common')
   const tMascot = useTranslations('mascot')
   const locale = useLocale()
-  const [authenticated, setAuthenticated] = useState(false)
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [showResetConfirm, setShowResetConfirm] = useState(false)
 
   // Phase 4 yokoten cleanup: replace dead `mounted` flag with the
-  // characterStore hydration gate. Auth gate (ParentGate) takes seconds
-  // anyway, so hydration is realistically done before render — but we
+  // characterStore hydration gate. The PIN takes seconds anyway, so
+  // hydration is realistically done before render — but we
   // still gate the loading return on `_hasHydrated` so the first frame
   // doesn't flash "0 stars / no sessions" against a returning-parent's
   // real numbers. Note: hasCreatedCharacter check NOT used here because
@@ -77,8 +76,6 @@ export default function ParentDashboard() {
   }, [resetProgress, resetWorldProgress, resetAllAnalytics, resetCharacter, router])
 
   if (!_hasHydrated) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><div className="text-4xl animate-pulse">{tCommon('loading')}</div></div>
-
-  if (!authenticated) return <ParentGate onSuccess={() => setAuthenticated(true)} onCancel={() => router.push('/')} />
 
   const weeklyTime = getWeeklyPlayTime()
   // Store returns raw operation IDs ('addition', 'counting', …) so it stays

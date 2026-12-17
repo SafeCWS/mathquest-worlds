@@ -170,16 +170,17 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 .mq .world__label b { display: block; font-size: 20px; line-height: 24px; font-weight: 600; color: var(--mq-ink); text-wrap: balance; } .mq .world__label > span { display: block; }
 .mq .world__lock { position: absolute; left: 12px; top: 8px; }
 .mq .home > .t24 { margin-top: 8px; }
-.mq .more { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: 100%; }
+.mq .more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; width: 100%; } .mq .more[data-n='4'] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .mq .more__b { display: flex; align-items: center; gap: 12px; min-height: 88px; padding: 12px 16px; background: white; border-radius: var(--mq-r-card); box-shadow: 0 4px 0 var(--mq-line); text-align: left; transition: transform var(--cws-dur-press) var(--cws-ease-out); }
 .mq .more__b b { display: block; font-size: 18px; line-height: 24px; font-weight: 600; } .mq .more__b small { display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: var(--mq-ink-2); }
 @media (hover: hover) and (pointer: fine) { .mq .more__b:hover, .mq .face:hover, .mq .row:hover { background: var(--mq-surface-2); } }
 @media (max-width: 1000px) {
-  .mq .worlds, .mq .more { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mq .worlds, .mq .more[data-n='4'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mq .now { height: 240px; } .mq .now__card { width: 320px; left: 16px; top: 16px; bottom: 16px; padding: 16px; } .mq .now__name { font-size: 32px; line-height: 40px; }
 }
 @media (max-width: 600px) {
   .mq .stats { gap: 0 16px; padding: 8px; } .mq .stats > span { min-height: 32px; gap: 4px; } .mq .stats__star { width: 100%; justify-content: center; }
+  .mq .more[data-n='3'] { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mq .more[data-n='3'] > :last-child { grid-column: 1 / -1; justify-self: center; width: calc(50% - 6px); }
   .mq .worlds, .mq .more { gap: 12px; } .mq .world { height: 168px; } .mq .now { height: 200px; }
   .mq .now__card { width: 208px; left: 8px; top: 8px; bottom: 8px; padding: 8px; } .mq .now__name { font-size: 20px; line-height: 24px; }
   .mq .world__label { left: 4px; right: 4px; bottom: 4px; padding: 4px; } .mq .world__label b { font-size: 18px; line-height: 20px; }
@@ -366,7 +367,8 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 /* the child on the Continue card stands in front of it: a tall hat may pass the card's edge */
 .mq .now { overflow: visible; } .mq .now > .scn { border-radius: inherit; } .mq .now .kid3d__layer { overflow: visible; }
 /* five cards in one row on a wide iPad; an odd last card is centred on a narrow one */
-@media (min-width: 1001px) { .mq .faces:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1001px) { .mq .faces:has(> :nth-child(5)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .mq .faces:not(:has(> :nth-child(4))) { display: flex; justify-content: center; } .mq .faces:not(:has(> :nth-child(4))) .face { width: calc((100% - 48px) / 4); } }
 @media (max-width: 1000px) { .mq .faces > :last-child:nth-child(odd) { grid-column: 1 / -1; justify-self: center; width: calc(50% - 8px); } }
 .mq .faces:has(.face:nth-child(5)) { display: flex; flex-wrap: wrap; justify-content: center; }
 .mq .faces:has(.face:nth-child(5)) .face { width: calc((100% - 48px) / 4); }

@@ -5,7 +5,7 @@ import type { Shot } from './studio'
    then refuses every blob: address it makes ("Cannot load blob") and every read of a blob. Plain data needs neither, and is never released too early. */
 /** Change this when a figure is redrawn: older pictures are thrown away. */
 const ART = 'c6'
-const DB = 'mathquest-pictures',STORE = 'pics', KEEP = 260
+const DB = 'kid3d-pictures', STORE = 'pics', KEEP = 260
 export type Pic = { url: string }
 type Slot = { pic?: Pic; wait: Promise<Pic>; used: number; at: number }
 const made = new Map<string, Slot>()
