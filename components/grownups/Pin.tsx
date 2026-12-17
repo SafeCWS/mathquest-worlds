@@ -63,19 +63,22 @@ export function Locked({ children }: { children?: ReactNode }) {
   const [left, setLeft] = useState(first.triesLeft)
   const [until, setUntil] = useState(() => Date.now() + first.waitMs)
   const wait = useCountdown(until)
+  const gone = useRef(false) // Home was tapped or the screen has closed: a PIN still being checked then opens nothing
+  useEffect(() => { gone.current = false; return () => { gone.current = true } }, [])
   const noPin = !unlocked && !first.isSet // no PIN on this iPad yet: a grown-up makes one, after an emailed code
   useEffect(() => { if (noPin) router.replace(NEW_PIN) }, [noPin, router])
   if (unlocked) return children
   if (noPin) return null
   const check = async (pin: string) => {
     const r = await checkPin(pin)
+    if (gone.current || document.hidden) return
     if (r.ok) return useGrown.setState({ unlocked: true })
     if (r.reason === 'wrong') return setLeft(r.triesLeft)
     if (r.reason === 'wait') { setLeft(TRIES); return setUntil(Date.now() + r.waitMs) }
     router.replace(NEW_PIN)
   }
   return (
-    <PinPad title={t('title')} lead={t('lead')} home back={tc('home')} onBack={() => router.push('/')} locked={!!wait} onFull={check}
+    <PinPad title={t('title')} lead={t('lead')} home back={tc('home')} onBack={() => { gone.current = true; router.push('/') }} locked={!!wait} onFull={check}
       note={wait ? t('wait', { time: wait.clock }) : left < TRIES ? t('wrong', { n: left }) : undefined}>
       <Btn kind="quiet" onClick={() => router.push(NEW_PIN)} data-testid="pin-forgot">{t('forgot')}</Btn>
     </PinPad>

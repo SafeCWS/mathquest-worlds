@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useCallback, useMemo } from 'react'
+import { useEffect, useRef, useState, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useRouter, useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -8,7 +8,7 @@ import { useCharacterStore } from '@/lib/stores/characterStore'
 import { useProgressStore } from '@/lib/stores/progressStore'
 import { useWorldStore } from '@/lib/stores/worldStore'
 import { useGameStore } from '@/lib/stores/gameStore'
-import { PresetAvatar } from '@/components/character-creator/PresetAvatars'
+import { Me3D, useMyName } from '@/components/Me3D'
 import {
   BubblePopGame,
   FeedAnimalGame,
@@ -71,8 +71,8 @@ import {
 } from '@/components/game/DragDropGames'
 import { getLevelById, getModuleById, getRandomMessage, GameType } from '@/lib/constants/levels'
 // getWorldGameType no longer needed — shuffle is world-aware
-import { generateProblems } from '@/lib/math/problemGenerator'
-import { generateShuffledSequence, ShuffledQuestion, shuffledQuestionToMathProblem } from '@/lib/logic/gameShuffle'
+import { dealOlderGame } from '@/components/game/levelGames'
+import { ShuffledQuestion, shuffledQuestionToMathProblem } from '@/lib/logic/gameShuffle'
 import { getWorldById, World } from '@/lib/constants/worlds'
 import { music } from '@/lib/sounds/musicSounds'
 import { AnimatedBackground } from '@/components/game/AnimatedBackground'
@@ -119,7 +119,8 @@ export default function GamePage() {
     visualAidDensity: 1.0
   })
 
-  const { characterName, avatarStyle, skinTone, hairColor, primaryColor } = useCharacterStore()
+  const { avatarStyle } = useCharacterStore()
+  const myName = useMyName()
   const {
     totalStars,
     recordModuleComplete,
@@ -155,6 +156,7 @@ export default function GamePage() {
     startTime
   } = useGameStore()
 
+  const solved = useRef(-1) // the last question answered right: a second tap on it counts for nothing
   const level = getLevelById(levelId)
   const gameModule = getModuleById(levelId, moduleId)
 
@@ -172,7 +174,8 @@ export default function GamePage() {
       setWorld(foundWorld)
 
       // 2. Generate shuffled sequence for Toca Boca-style variety!
-      const shuffled = generateShuffledSequence(worldId, gameModule.questionsCount || 7)
+      solved.current = -1
+      const shuffled = dealOlderGame(worldId, levelId, gameModule.questionsCount || 7)
       setShuffledQuestions(shuffled)
       console.log('[GamePage] Generated shuffled sequence:', shuffled.length, 'Game types:', shuffled.map(q => q.gameType).join(', '))
 
@@ -203,7 +206,7 @@ export default function GamePage() {
   useEffect(() => {
     if (mounted && shuffledQuestions.length === 0 && gameModule && !currentProblem) {
       console.log('[GamePage] Empty questions detected, retrying generation...')
-      const retryShuffled = generateShuffledSequence(worldId, gameModule.questionsCount || 7)
+      const retryShuffled = dealOlderGame(worldId, levelId, gameModule.questionsCount || 7)
       if (retryShuffled.length > 0) {
         setShuffledQuestions(retryShuffled)
         const retryProblems = retryShuffled.map((sq, index) => shuffledQuestionToMathProblem(sq, index))
@@ -248,7 +251,7 @@ export default function GamePage() {
         }
       } else {
         // Equation sequence: num1 op num2 = answer
-        const op = currentProblem.type === 'addition' ? '+' : '-'
+        const op = { addition: '+', subtraction: '-', multiplication: '×', division: '÷' }[currentProblem.type]
         assets.push(
           { id: 'p1', type: 'text', content: String(currentProblem.num1) },
           { id: 'op', type: 'text', content: op },
@@ -289,6 +292,9 @@ export default function GamePage() {
 
   // Handle correct answer
   const handleCorrect = useCallback((timestamp: number = Date.now()) => {
+    const at = useGameStore.getState().problemIndex
+    if (at !== problemIndex || solved.current === at) return // a late call from the question before counts for nothing either
+    solved.current = at
     const timeTaken = timestamp - (startTime || timestamp)
     
     // Update Adaptive System
@@ -373,14 +379,14 @@ export default function GamePage() {
         // sequence short — no kid-trapping celebration loops.
         if (gateResult.unlocked !== null) {
           const nextLevelId = gateResult.unlocked
-          const nameKey = (characterName && characterName.trim())
+          const nameKey = myName
             ? 'unlock.messageWithName'
             : 'unlock.messageNoName'
           showCelebration({
             type: 'level_complete',
             title: tGate('unlock.title', { nextLevel: nextLevelId }),
             subtitle: tGate(nameKey, {
-              name: characterName,
+              name: myName,
               nextLevel: nextLevelId,
             }),
             // Star + key = "you opened a new door". Resists the temptation
@@ -462,7 +468,7 @@ export default function GamePage() {
         }
       }
     }, 1200)
-  }, [submitAnswer, currentProblem, incrementQuestionsToday, currentStreak, nextProblem, endGame, recordModuleComplete, recordGameComplete, addStars, recordLevelComplete, levelId, moduleId, worldId, correctAnswers, totalProblems, startTime, attemptHistory, totalStars, completedLevels, worldProgress, checkAndUnlockStarAchievements, checkAndUnlockLevelAchievements, checkAndUnlockWorldAchievements, showCelebration, tGate, characterName])
+  }, [submitAnswer, currentProblem, incrementQuestionsToday, currentStreak, nextProblem, endGame, recordModuleComplete, recordGameComplete, addStars, recordLevelComplete, levelId, moduleId, worldId, correctAnswers, totalProblems, startTime, attemptHistory, totalStars, completedLevels, worldProgress, checkAndUnlockStarAchievements, checkAndUnlockLevelAchievements, checkAndUnlockWorldAchievements, showCelebration, tGate, myName, problemIndex])
 
   // Handle wrong answer
   const handleWrong = useCallback((timestamp: number = Date.now()) => {
@@ -546,7 +552,8 @@ export default function GamePage() {
 
     // 1. Check Adaptive Overrides - ONLY for non-standard interaction types
     // 'tap' and 'choice' use the standard mini-games defined by gameModule.gameType
-    if (adaptedProblem && flowState.nextInteraction !== 'tap') {
+    // and never with more than 20 things to drag
+    if (adaptedProblem && flowState.nextInteraction !== 'tap' && currentProblem.answer <= 20) {
       if (flowState.nextInteraction === 'drag-target' || flowState.nextInteraction === 'physics-feed') {
         return (
           <DragPhysicsMode
@@ -1261,15 +1268,7 @@ export default function GamePage() {
           animate={showFeedback && isCorrect ? { y: [0, -20, 0], scale: [1, 1.2, 1] } : { y: [0, -3, 0] }}
           transition={{ duration: showFeedback ? 0.5 : 2, repeat: showFeedback ? 0 : Infinity }}
         >
-          <PresetAvatar
-            style={avatarStyle}
-            emotion={showFeedback && isCorrect ? 'celebrating' : 'happy'}
-            skinTone={skinTone}
-            hairColor={hairColor}
-            primaryColor={primaryColor}
-            size={80}
-            animate={true}
-          />
+          <Me3D e={showFeedback && isCorrect ? 'celebrating' : 'happy'} also={['celebrating']} size={96} />
         </motion.div>
       </motion.div>
 

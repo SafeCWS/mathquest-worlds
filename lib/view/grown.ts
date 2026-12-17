@@ -8,10 +8,27 @@ export const useGrown = create<Grown>()(() => ({ unlocked: false, said: null }))
 /** Pages behind the PIN. /parent (the report) and /preferences (what a child practices) are the older ones. */
 const inside = (path: string) => /^\/(grownups|parent|preferences)(\/|$)/.test(path)
 
-/** Locks the area as soon as a page outside it opens, however the child got there (Home, Back, a link). */
+export const lock = () => useGrown.setState({ unlocked: false, said: null })
+const IDLE_MS = 2 * 60_000
+
+/** Locks the area when a page outside it opens (Home, Back, a link), when the iPad sleeps or another app opens, and after two minutes without a touch. */
 export function useLockOnLeave() {
-  useEffect(() => () => {
-    window.setTimeout(() => { if (!inside(window.location.pathname)) useGrown.setState({ unlocked: false, said: null }) }, 0)
+  useEffect(() => {
+    let id = 0
+    const touched = () => { window.clearTimeout(id); id = window.setTimeout(lock, IDLE_MS) }
+    const hidden = () => { if (document.hidden) lock() }
+    touched()
+    const touches = ['pointerdown', 'keydown', 'wheel'] as const
+    for (const e of touches) window.addEventListener(e, touched, { passive: true })
+    document.addEventListener('visibilitychange', hidden)
+    window.addEventListener('pagehide', lock)
+    return () => {
+      window.clearTimeout(id)
+      for (const e of touches) window.removeEventListener(e, touched)
+      document.removeEventListener('visibilitychange', hidden)
+      window.removeEventListener('pagehide', lock)
+      window.setTimeout(() => { if (!inside(window.location.pathname)) lock() }, 0)
+    }
   }, [])
 }
 
