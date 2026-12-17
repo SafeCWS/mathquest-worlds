@@ -57,6 +57,15 @@ export const openApp = () =>
     problems: 'lib/math/problemGenerator.ts', pin: 'lib/grownups/pin.ts', ...STORES,
   }) as unknown as Page
 
+export function hasCommit(commit: string): boolean {
+  try {
+    execFileSync('git', ['cat-file', '-e', `${commit}^{commit}`], { cwd: ROOT, stdio: 'ignore' })
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** The whole lib/ of an older build, run as it was committed. Inside node_modules so git and eslint never see it. */
 export function oldBuild(commit: string) {
   mkdirSync(join(ROOT, 'node_modules', '.cache'), { recursive: true })

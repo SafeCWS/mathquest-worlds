@@ -18,6 +18,6 @@ test('blocked storage: one child can play, dress and earn stars; a second child 
   assert.equal(app.look.useLookStore.getState().who, 'pirate')
   assert.deepEqual(app.players.addPlayer('kite'), { ok: false, reason: 'storage' })
   assert.equal(app.players.readRoster().players.length, 1)
-  assert.equal(app.players.switchPlayer('p1', '/', () => {}), true)
+  assert.deepEqual(app.players.switchPlayer('p1', '/', () => assert.fail('a new page would lose the stars')), { ok: false, reason: 'unsaved' })
   assert.deepEqual(await app.pin.setPin('4071', async () => ({ fresh: true, codeAt: 5 })), { ok: true, kept: false })
 })
