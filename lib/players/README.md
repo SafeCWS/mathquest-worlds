@@ -74,7 +74,15 @@ A question: `{ nums, answer, choices, fade, key, twin }`, as in the approved cop
 | `pinStatus` | `const { isSet, triesLeft, waitMs } = pinStatus()`; not set = go to the emailed code |
 | `checkPin` | `const r = await checkPin('4071')`; `r.reason`: `wrong`, `wait`, `not-set`, `unavailable` |
 | `setPin` | `const r = await setPin(pin, pinPermit)`; `r.reason`: `format`, `too-easy`, `code`, `offline`, `unavailable` |
+| `spendCode` | `await spendCode(pinPermit)` uses the sign-in up without setting a PIN. `false` = no answer from the server: call again |
 | `tooEasy`, `TRIES`, `WAITS_MS` | `tooEasy('1234') // true`; 5 tries, then 5 min, 15 min, 1 hour |
+
+Any sign-in could set a PIN for 10 minutes, also when a child has the iPad by then. So call `spendCode(pinPermit)`:
+
+- right after every ordinary sign-in when `pinStatus().isSet`, before the page moves on;
+- when the first-PIN page is cancelled or left without a PIN (Back, closing, going home).
+
+Do not call it on `/grownups/code`: a code typed there is the only one that may replace a PIN.
 
 `code` means: send an emailed code, call `signIn('credentials', { email, code, redirect: false })`, then `setPin` again. One sign-in sets one PIN.
 
@@ -91,4 +99,4 @@ A PIN kept on the iPad is a barrier for a child, not real security. Anything tha
 
 ## Saved per iPad
 
-`mathquest-players`, `mathquest-sound-settings`, `mathquest-music-settings`, `mathquest-grownup-pin`, `mq-big-voice`, and the language cookie.
+`mathquest-players`, `mathquest-sound-settings`, `mathquest-music-settings`, `mathquest-grownup-pin`, `mathquest-grownup-code`, `mq-big-voice`, and the language cookie.
