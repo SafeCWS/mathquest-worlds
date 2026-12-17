@@ -12,6 +12,7 @@ import { ipadKey } from '@/lib/players/keys'
 import { safeGetItem, safeSetItem } from '@/lib/stores/safeStorage'
 
 const KEY = ipadKey('mathquest-grownup-pin')
+const USED_KEY = ipadKey('mathquest-grownup-code')
 export const TRIES = 5
 /** The wait after every 5 wrong PINs in a row: 5 min, 15 min, then 1 hour each time. */
 export const WAITS_MS = [5, 15, 60].map((m) => m * 60_000)
@@ -24,7 +25,7 @@ type Saved = {
   /** wrong tries in a row */ fails: number
   /** no tries before this time (device clock) */ until: number
   /** how long that wait was */ wait: number
-  /** the sign-in that set this PIN: each sign-in sets a PIN once */ codeAt: number
+  /** the sign-in that set this PIN */ codeAt: number
 }
 
 const isCount = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
@@ -39,8 +40,44 @@ function read(): Saved | null {
   }
 }
 const write = (s: Saved) => safeSetItem(KEY, JSON.stringify(s))
-/** Never longer than the wait itself, so a clock that was set back cannot shut a grown-up out for days. */
-const waitLeft = (s: Saved, now: number) => Math.max(0, Math.min(s.until - now, s.wait))
+/**
+ * Time left to wait. If the clock was set back, the wait starts again from now and is saved like that:
+ * it can never be longer than it was, and it does end.
+ */
+function waitLeft(s: Saved, now: number): number {
+  if (s.until - now > s.wait) {
+    s.until = now + s.wait
+    write(s)
+  }
+  return Math.max(0, s.until - now)
+}
+
+/** The last sign-in that was used up. Kept apart from the PIN, so it also counts while there is none. */
+function usedCode(): number {
+  const n = Number(safeGetItem(USED_KEY) ?? 0)
+  return Math.max(isCount(n) ? n : 0, read()?.codeAt ?? 0)
+}
+/** false = this sign-in, or a later one, was used already. Reads and writes in one go: two PINs cannot share a code. */
+function markUsed(codeAt: number): boolean {
+  if (codeAt <= usedCode()) return false
+  safeSetItem(USED_KEY, String(codeAt))
+  return true
+}
+
+/**
+ * Uses up the sign-in without setting a PIN, so a child who gets the iPad next cannot set one with it.
+ * Call it after every sign-in when a PIN exists, and when the first-PIN page is cancelled or left.
+ * false = the server did not answer, and the sign-in can still set a PIN for up to 10 minutes: call again.
+ */
+export async function spendCode(permit: () => Promise<PinPermit>): Promise<boolean> {
+  try {
+    const given = await permit()
+    if (given.fresh) markUsed(given.codeAt)
+    return true
+  } catch {
+    return false
+  }
+}
 
 const toText = (b: Uint8Array) => btoa(String.fromCharCode(...b))
 const toBytes = (t: string) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0))
@@ -50,8 +87,9 @@ async function slowHash(pin: string, salt: Uint8Array<ArrayBuffer>, rounds: numb
 }
 
 const isPin = (pin: string) => /^\d{4}$/.test(pin)
-/** Four equal digits, or a plain run up or down (1234 was the old default). */
+/** Equal digits, a plain run (1234 was the old default), pairs (1212, 1122), the middle keys (2580), a year from 1950 to 2030. */
 export function tooEasy(pin: string): boolean {
+  if (/^(\d\d)\1$|^(\d)\2(\d)\3$|^2580$/.test(pin) || (+pin >= 1950 && +pin <= 2030)) return true
   const step = [...pin].slice(1).map((c, i) => +c - +pin[i])
   return step.every((x) => x === step[0]) && Math.abs(step[0]) <= 1
 }
@@ -100,7 +138,7 @@ export async function checkPin(pin: string): Promise<CheckPin> {
 export type SetPin =
   /** `kept: false` = private browsing or a full iPad: the PIN is gone after a reload */
   | { ok: true; kept: boolean }
-  /** 'code' = no emailed-code sign-in in the last 10 minutes, or it already set a PIN. 'offline' = the server did not answer. */
+  /** 'code' = no emailed-code sign-in in the last 10 minutes, or it was used up. 'offline' = the server did not answer. */
   | { ok: false; reason: 'format' | 'too-easy' | 'code' | 'offline' | 'unavailable' }
 
 /** Sets or replaces the PIN. Always `setPin(pin, pinPermit)`: the server says how fresh the sign-in is. */
@@ -114,7 +152,7 @@ export async function setPin(pin: string, permit: () => Promise<PinPermit>): Pro
   } catch {
     return { ok: false, reason: 'offline' }
   }
-  if (!given.fresh || given.codeAt <= (read()?.codeAt ?? 0)) return { ok: false, reason: 'code' }
+  if (!given.fresh || !markUsed(given.codeAt)) return { ok: false, reason: 'code' }
   const salt = crypto.getRandomValues(new Uint8Array(16))
   try {
     const hash = await slowHash(pin, salt, ROUNDS)

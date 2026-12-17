@@ -82,3 +82,60 @@ test('a damaged or removed record opens nothing', async () => {
     assert.deepEqual(await pin.checkPin('4071'), { ok: false, reason: 'not-set' })
   }
 })
+
+test('a code that was used up, by a PIN or by an ordinary sign-in, sets no PIN any more', async () => {
+  let { pin } = openApp()
+  const signIn = fresh()
+  assert.equal(await pin.spendCode(signIn), true) // first-PIN page left without a PIN
+  ;({ pin } = openApp())
+  assert.deepEqual(await pin.setPin('4071', signIn), { ok: false, reason: 'code' })
+  const first = fresh()
+  assert.ok((await pin.setPin('4071', first)).ok)
+  assert.equal(await pin.spendCode(first), true) // leaving the page after setting it changes nothing
+  const later = fresh()
+  assert.equal(await pin.spendCode(later), true) // signed in again to play, a PIN exists
+  ;({ pin } = openApp())
+  for (const old of [signIn, first, later]) assert.deepEqual(await pin.setPin('5082', old), { ok: false, reason: 'code' })
+  assert.deepEqual(await pin.checkPin('4071'), { ok: true })
+  assert.ok((await pin.setPin('5082', fresh())).ok, 'a code typed for this still works')
+})
+
+test('a used code stays used when the PIN record is gone, and an older sign-in never brings it back', async () => {
+  const { pin } = openApp()
+  const permit = (codeAt: number) => async () => ({ fresh: true as const, codeAt })
+  assert.ok((await pin.setPin('4071', permit(2))).ok)
+  mem.delete(KEY)
+  assert.equal(await pin.spendCode(permit(1)), true)
+  assert.deepEqual(await openApp().pin.setPin('5082', permit(2)), { ok: false, reason: 'code' })
+})
+
+test('using up: nothing fresh is fine, no answer from the server is reported, one code for two PINs at once fails', async () => {
+  const { pin } = openApp()
+  assert.equal(await pin.spendCode(async () => ({ fresh: false })), true)
+  assert.equal(await pin.spendCode(async () => { throw new Error('offline') }), false)
+  const permit = fresh()
+  const both = await Promise.all([pin.setPin('4071', permit), pin.setPin('5082', permit)])
+  assert.equal(both.filter((r) => r.ok).length, 1)
+})
+
+test('clock forward a year, 5 wrong PINs, clock back: the wait is 5 minutes, not a year', async () => {
+  for (const seeFirst of [true, false]) {
+    mem.clear()
+    at(0)
+    await openApp().pin.setPin('4071', fresh())
+    at(365 * 24 * 60 * MIN)
+    for (let i = 0; i < TRIES; i++) await openApp().pin.checkPin('9072')
+    at(0)
+    if (seeFirst) assert.equal(openApp().pin.pinStatus().waitMs, 5 * MIN)
+    else assert.deepEqual(await openApp().pin.checkPin('4071'), { ok: false, reason: 'wait', waitMs: 5 * MIN })
+    at(5 * MIN - 1)
+    assert.equal(openApp().pin.pinStatus().waitMs, 1)
+    at(5 * MIN)
+    assert.deepEqual(await openApp().pin.checkPin('4071'), { ok: true })
+  }
+})
+
+test('PINs a child tries first are refused: pairs, the middle column, years', () => {
+  for (const easy of ['1212', '9090', '1122', '2580', '1950', '1987', '2018', '2030']) assert.equal(tooEasy(easy), true, easy)
+  for (const fine of ['1949', '2031', '4071', '1221', '2581']) assert.equal(tooEasy(fine), false, fine)
+})

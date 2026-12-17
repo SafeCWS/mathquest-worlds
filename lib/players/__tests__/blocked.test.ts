@@ -13,6 +13,8 @@ test('blocked storage: one child can play, dress and earn stars; a second child 
   assert.equal(app.finish.finishGame(game, { correct: 10, outOf: 10, points: 90 })?.total, 3)
   assert.equal(app.finish.finishGame(game, { correct: 10, outOf: 10, points: 90 })?.total, 3)
   app.look.useLookStore.getState().dress({ who: 'pirate' })
+  app.analytics.useAnalyticsStore.getState().startSession()
+  assert.ok(app.analytics.useAnalyticsStore.getState().currentSession)
   assert.equal(app.look.useLookStore.getState().who, 'pirate')
   assert.deepEqual(app.players.addPlayer('kite'), { ok: false, reason: 'storage' })
   assert.equal(app.players.readRoster().players.length, 1)
