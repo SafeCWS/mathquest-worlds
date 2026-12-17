@@ -81,14 +81,14 @@
     "code": {
       "title": "Revise su correo", "lead": "Enviamos un código de 6 dígitos a {email}.", "leadList": "Si {email} está en la lista de familias, le llegará un código de 6 dígitos.", "label": "Código de 6 dígitos", "go": "Continuar",
       "wrong": "Ese código no funcionó. Revíselo o pida uno nuevo.", "short": "Escriba los 6 dígitos del código.", "failed": "El código no se revisó. Revise el internet e intente de nuevo.",
-      "resend": "Enviar un código nuevo", "resendWait": "Código nuevo en {n} s", "resent": "Código nuevo enviado.",
+      "sendFailed": "El código no se envió. Revise el internet y envíelo otra vez.", "resend": "Enviar un código nuevo", "resendWait": "Código nuevo en {n} s", "resent": "Código nuevo enviado.",
       "for": { "sign-in": "Para iniciar sesión en este iPad", "new-pin": "Para elegir un PIN nuevo" }
     },
     "pin": {
       "title": "PIN del adulto", "lead": "Escriba su PIN de 4 dígitos.", "typed": "{n} de 4 dígitos escritos", "delete": "Borrar el último dígito",
       "wrong": "Ese PIN no es correcto. {n, plural, one {Le queda # intento} other {Le quedan # intentos}}.", "wait": "Demasiados intentos. Intente de nuevo en {time}.", "forgot": "¿Olvidó su PIN?",
       "newTitle": "Elija un PIN de 4 dígitos", "newLead": "Elija uno que su hijo o hija no conozca.", "repeat": "Escríbalo otra vez", "repeatLead": "Los mismos 4 dígitos.",
-      "easy": "Muy fácil de adivinar. Elija otro.", "noMatch": "No coinciden. Empiece de nuevo.", "notSaved": "El PIN no se guardó. Apague la navegación privada e intente de nuevo."
+      "easy": "Muy fácil de adivinar. Elija otro.", "noMatch": "No coinciden. Empiece de nuevo.", "offline": "El PIN no se guardó. Revise el internet e intente de nuevo.", "notSaved": "El PIN no se guardó. Apague la navegación privada e intente de nuevo."
     },
     "add": {
       "title": "Jugador nuevo", "lead": "Elija una cara y un personaje. El apodo se crea solo, así no se usan nombres reales.", "pick": "Personaje", "another": "Otro apodo", "save": "Agregar a {name}",
