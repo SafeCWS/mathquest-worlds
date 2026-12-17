@@ -12,8 +12,9 @@ import { useGrown } from '@/lib/view/grown'
 import { CodeScreen, sendCode } from './Code'
 import { NEW_PIN, NewPin } from './Pin'
 
-// When a code was sent, for this tab only. The grown-up reads it in another app, and the iPad may reload the page meanwhile.
-const SENT = 'mq-code-sent'
+// When a code was sent. Kept for this tab only (sessionStorage), so it is not one of the iPad's saves in lib/players/keys.ts.
+// The grown-up reads the code in another app, and the iPad may reload the page meanwhile.
+const SENT = 'code-sent'
 const CODE_LASTS_MS = 10 * 60_000
 type Sent = { at: number; waitSec: number }
 function lastSent(): Sent | null {

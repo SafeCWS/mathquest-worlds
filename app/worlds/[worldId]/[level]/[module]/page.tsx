@@ -72,6 +72,8 @@ import {
 import { getLevelById, getModuleById, getRandomMessage, GameType } from '@/lib/constants/levels'
 // getWorldGameType no longer needed — shuffle is world-aware
 import { dealOlderGame } from '@/components/game/levelGames'
+import { newGameId } from '@/lib/games/deal'
+import { countGame } from '@/lib/games/finish'
 import { ShuffledQuestion, shuffledQuestionToMathProblem } from '@/lib/logic/gameShuffle'
 import { getWorldById, World } from '@/lib/constants/worlds'
 import { music } from '@/lib/sounds/musicSounds'
@@ -157,6 +159,7 @@ export default function GamePage() {
   } = useGameStore()
 
   const solved = useRef(-1) // the last question answered right: a second tap on it counts for nothing
+  const gameId = useRef('')
   const level = getLevelById(levelId)
   const gameModule = getModuleById(levelId, moduleId)
 
@@ -175,6 +178,7 @@ export default function GamePage() {
 
       // 2. Generate shuffled sequence for Toca Boca-style variety!
       solved.current = -1
+      gameId.current = newGameId()
       const shuffled = dealOlderGame(worldId, levelId, gameModule.questionsCount || 7)
       setShuffledQuestions(shuffled)
       console.log('[GamePage] Generated shuffled sequence:', shuffled.length, 'Game types:', shuffled.map(q => q.gameType).join(', '))
@@ -350,6 +354,7 @@ export default function GamePage() {
         const finalCorrect = correctAnswers + 1
         const scorePct = totalProblems > 0 ? finalCorrect / totalProblems : 0
         const gateResult = recordGameComplete(levelId, scorePct)
+        countGame(gameId.current) // streak and daily goal, once per game
         // gateResult.unlocked is consumed below in the celebration cascade
         // (where we render the mascot speech bubble + persist the local
         // unlocked state for any post-celebration UI).

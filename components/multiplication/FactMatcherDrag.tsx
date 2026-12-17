@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import { getRandomFacts, MultiplicationFact } from '@/lib/constants/multiplicationTables'
-import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { shuffleAnswers } from '@/lib/utils/multiplicationDifficulty'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { speakEquation, cancelSpeech } from '@/lib/sounds/speechUtils'
@@ -105,7 +105,7 @@ export default function FactMatcherDrag({ tableNumber }: FactMatcherDragProps) {
   const factCardRefs = useRef<Map<number, HTMLDivElement>>(new Map())
 
   // Store + celebration + hints
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { hintLevel, showHint, resetHint, totalHintsUsed, visualProps, hintPenalty } =
     useHintSystem()
@@ -678,7 +678,7 @@ export default function FactMatcherDrag({ tableNumber }: FactMatcherDragProps) {
                 border-4 border-white/30 min-h-[48px]"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={handlePlayAgain}
+              onClick={() => { newGame(); handlePlayAgain() }}
             >
               Play Again!
             </motion.button>

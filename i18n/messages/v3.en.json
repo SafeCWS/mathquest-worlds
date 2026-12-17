@@ -10,7 +10,7 @@
     "familyOnly": "Only families on the MathQuest list can sign in.",
     "remember": "This iPad stays signed in for 30 days."
   },
-  "who": { "title": "Who's playing?", "lead": "Tap your picture.", "level": "Level {n}", "addPlayer": "Add player", "grownUps": "For grown-ups", "signOut": "Sign out of this iPad", "notSaved": "This iPad is not saving. Turn off private browsing, then tap your picture again." },
+  "who": { "title": "Who's playing?", "lead": "Tap your picture.", "level": "Level {n}", "addPlayer": "Add player", "grownUps": "For grown-ups", "signOut": "Sign out of this iPad", "notSaved": "This iPad is not saving. Turn off private browsing, then tap your picture again.", "unsaved": "The last stars are not saved yet. Grown-up: free some space on this iPad or turn off private browsing, then tap the picture again." },
   "home": {
     "hi": "Hi, {name}!", "switch": "Switch player", "settings": "Settings", "grownUps": "Grown-ups", "continue": "Continue", "play": "Play",
     "continueLine": "Level {level}. {left, plural, one {One more game} other {# more games}} to pass it.",

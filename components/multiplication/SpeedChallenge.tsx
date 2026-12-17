@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import { getRandomFacts, MultiplicationFact } from '@/lib/constants/multiplicationTables'
 import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { generateWrongAnswers, shuffleAnswers } from '@/lib/utils/multiplicationDifficulty'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { speakEquation, cancelSpeech } from '@/lib/sounds/speechUtils'
@@ -50,7 +51,7 @@ export default function SpeedChallenge({ tableNumber }: SpeedChallengeProps) {
   const [wrongVisualFact, setWrongVisualFact] = useState<MultiplicationFact | null>(null)
   const [relaxedQuestion, setRelaxedQuestion] = useState(0)
   const [waitingForNext, setWaitingForNext] = useState(false)
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const speedHighScore = useMultiplicationStore(s => s.speedHighScore)
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { isLocked, triggerCooldown } = useInteractionCooldown(400)
@@ -542,7 +543,7 @@ export default function SpeedChallenge({ tableNumber }: SpeedChallengeProps) {
                        border-4 border-white/30 min-h-[48px] mt-2"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={handlePlayAgain}
+            onClick={() => { newGame(); handlePlayAgain() }}
           >
             Play Again!
           </motion.button>

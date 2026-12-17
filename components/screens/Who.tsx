@@ -17,7 +17,7 @@ export function Who() {
   const name = useName()
   const phone = useSize() === 'phone'
   const { players } = usePlayers()
-  const [failed, setFailed] = useState(false)
+  const [failed, setFailed] = useState<'notSaved' | 'unsaved' | ''>('')
   return (
     <main className="flat" data-world="jungle">
       <Bar left={<b className="brand">{tc('appName')}</b>} right={<Lang />} />
@@ -29,7 +29,7 @@ export function Who() {
             const card = playerCard(p)
             return (
               <button key={p.id} type="button" className="face" data-testid={`face-${p.id}`} onPointerDown={() => sounds.resume()}
-                onClick={() => { sounds.playPop(); if (!switchPlayer(p.id)) setFailed(true) }}>
+                onClick={() => { sounds.playPop(); const r = switchPlayer(p.id); setFailed(r.ok ? '' : r.reason === 'unsaved' ? 'unsaved' : 'notSaved') }}>
                 <Pic who={card} size={phone ? 112 : 160} head /><b>{name(p)}</b><span className="num">{t('level', { n: card.level })} · {tc('starsN', { n: card.stars })}</span>
               </button>
             )
@@ -38,7 +38,7 @@ export function Who() {
             <i><Icon name="plus" size={48} /></i><b>{t('addPlayer')}</b><span><Icon name="lock" size={16} /> {t('grownUps')}</span>
           </button>
         </div>
-        {failed && <p className="line line--try" role="alert"><span>{t('notSaved')}</span></p>}
+        {failed && <p className="line line--try" role="alert" data-testid="who-failed"><span>{t(failed)}</span></p>}
         <Btn kind="quiet" onClick={() => void signOut({ redirectTo: '/login' })} data-testid="signout">{t('signOut')}</Btn>
       </div>
     </main>

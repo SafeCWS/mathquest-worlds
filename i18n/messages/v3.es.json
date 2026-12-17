@@ -10,7 +10,7 @@
     "familyOnly": "Solo las familias en la lista de MathQuest pueden entrar.",
     "remember": "Este iPad queda con la sesión iniciada por 30 días."
   },
-  "who": { "title": "¿Quién va a jugar?", "lead": "Toque su foto.", "level": "Nivel {n}", "addPlayer": "Agregar jugador", "grownUps": "Para adultos", "signOut": "Cerrar sesión en este iPad", "notSaved": "Este iPad no está guardando. Apague la navegación privada y toque su foto otra vez." },
+  "who": { "title": "¿Quién va a jugar?", "lead": "Toque su foto.", "level": "Nivel {n}", "addPlayer": "Agregar jugador", "grownUps": "Para adultos", "signOut": "Cerrar sesión en este iPad", "notSaved": "Este iPad no está guardando. Apague la navegación privada y toque su foto otra vez.", "unsaved": "Las últimas estrellas todavía no se guardaron. Para el adulto: libere espacio en este iPad o apague la navegación privada y toque la foto otra vez." },
   "home": {
     "hi": "¡Hola, {name}!", "switch": "Cambiar jugador", "settings": "Ajustes", "grownUps": "Adultos", "continue": "Continuar", "play": "Jugar",
     "continueLine": "Nivel {level}. {left, plural, one {Un juego más} other {# juegos más}} para pasarlo.",
