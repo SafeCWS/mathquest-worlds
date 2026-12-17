@@ -5,8 +5,8 @@ import { create } from 'zustand'
 type Grown = { unlocked: boolean; /** one green line on the menu after something was saved */ said: 'pinSaved' | null }
 export const useGrown = create<Grown>()(() => ({ unlocked: false, said: null }))
 
-/** Pages behind the PIN. /parent is the older report page. */
-const inside = (path: string) => /^\/(grownups|parent)(\/|$)/.test(path)
+/** Pages behind the PIN. /parent (the report) and /preferences (what a child practices) are the older ones. */
+const inside = (path: string) => /^\/(grownups|parent|preferences)(\/|$)/.test(path)
 
 /** Locks the area as soon as a page outside it opens, however the child got there (Home, Back, a link). */
 export function useLockOnLeave() {
