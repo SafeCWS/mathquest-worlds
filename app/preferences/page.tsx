@@ -5,8 +5,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useGamePreferencesStore, MathOperation, GameStyle } from '@/lib/stores/gamePreferencesStore'
-import { useCharacterStore } from '@/lib/stores/characterStore'
-import { PresetAvatar } from '@/components/character-creator/PresetAvatars'
+import { Me3D, useMyName } from '@/components/Me3D'
 import { ParallaxBackground } from '@/components/backgrounds/ParallaxBackground'
 import { LanguageToggle } from '@/components/LanguageToggle'
 
@@ -45,9 +44,6 @@ export default function PreferencesPage() {
   const t = useTranslations('preferences')
   const tCommon = useTranslations('common')
   const tMascot = useTranslations('mascot')
-  // Phase 4 yokoten cleanup: removed dead `mounted` state. Both
-  // characterStore (`charHydrated`) and gamePreferencesStore (`_hasHydrated`)
-  // already gate the loading return below — `mounted` was redundant.
   const [guide] = useState(
     () => GUIDE_CHARACTERS[Math.floor(Math.random() * GUIDE_CHARACTERS.length)]
   )
@@ -59,8 +55,7 @@ export default function PreferencesPage() {
 
   const { operations, gameStyle, setOperations, setGameStyle, _hasHydrated } =
     useGamePreferencesStore()
-  const { characterName, avatarStyle, skinTone, hairColor, primaryColor, _hasHydrated: charHydrated } =
-    useCharacterStore()
+  const myName = useMyName()
 
   const [selectedOps, setSelectedOps] = useState<MathOperation[]>(operations)
   const [selectedStyle, setSelectedStyle] = useState<GameStyle>(gameStyle)
@@ -73,7 +68,7 @@ export default function PreferencesPage() {
     }
   }, [_hasHydrated, operations, gameStyle])
 
-  if (!_hasHydrated || !charHydrated) {
+  if (!_hasHydrated) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-purple-400 to-pink-400">
         <motion.div
@@ -102,10 +97,10 @@ export default function PreferencesPage() {
     if (step === 'operations') {
       setStep('style')
     } else {
-      // Save preferences and go to worlds
+      // Save preferences and go back to the grown-ups menu
       setOperations(selectedOps)
       setGameStyle(selectedStyle)
-      router.push('/worlds')
+      router.push('/grownups')
     }
   }
 
@@ -113,7 +108,7 @@ export default function PreferencesPage() {
     if (step === 'style') {
       setStep('operations')
     } else {
-      router.push('/')
+      router.push('/grownups')
     }
   }
 
@@ -153,7 +148,7 @@ export default function PreferencesPage() {
             />
             <p className="text-xl md:text-2xl font-bold text-gray-800">
               {step === 'operations'
-                ? t('questionWhatToLearn', { name: characterName || tMascot('fallbackName') })
+                ? t('questionWhatToLearn', { name: myName || tMascot('fallbackName') })
                 : t('questionHowToPlay')}
             </p>
             <p className="text-sm md:text-lg text-gray-600 mt-1">{t(guideVoiceKey)}</p>
@@ -166,14 +161,7 @@ export default function PreferencesPage() {
             animate={{ scale: 1 }}
             transition={{ delay: 0.4 }}
           >
-            <PresetAvatar
-              style={avatarStyle}
-              skinTone={skinTone}
-              hairColor={hairColor}
-              primaryColor={primaryColor}
-              size={80}
-              animate={true}
-            />
+            <Me3D size={96} />
           </motion.div>
         </motion.div>
 

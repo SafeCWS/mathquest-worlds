@@ -3,10 +3,9 @@
 import { useEffect, useState } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/navigation'
-import { useCharacterStore } from '@/lib/stores/characterStore'
 import { useProgressStore } from '@/lib/stores/progressStore'
 import { useWorldStore } from '@/lib/stores/worldStore'
-import { CharacterPreview } from '@/components/character-creator/CharacterPreview'
+import { Me3D, useMyName } from '@/components/Me3D'
 import { WorldCard } from '@/components/worlds/WorldCard'
 import { WORLDS, SECRET_WORLD, isWorldUnlocked } from '@/lib/constants/worlds'
 
@@ -15,7 +14,7 @@ export default function WorldsPage() {
   const [mounted, setMounted] = useState(false)
   const [showUnlockCelebration, setShowUnlockCelebration] = useState(false)
 
-  const { characterName, hasCreatedCharacter } = useCharacterStore()
+  const myName = useMyName()
   const { totalStars, currentStreak } = useProgressStore()
   const {
     currentWorldId,
@@ -30,20 +29,14 @@ export default function WorldsPage() {
   useEffect(() => {
     setMounted(true)
 
-    // Redirect if no character created
-    if (!hasCreatedCharacter) {
-      router.push('/')
-      return
-    }
-
     // Check for new world unlocks
     const newWorld = checkWorldUnlocks(totalStars)
     if (newWorld) {
       setShowUnlockCelebration(true)
     }
-  }, [hasCreatedCharacter, router, totalStars, checkWorldUnlocks])
+  }, [totalStars, checkWorldUnlocks])
 
-  if (!mounted || !hasCreatedCharacter) {
+  if (!mounted) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-6xl animate-pulse">🌍</div>
@@ -94,9 +87,9 @@ export default function WorldsPage() {
             🏠
           </motion.button>
           <div className="flex items-center gap-3 bg-white/80 rounded-full px-4 py-2 shadow-lg">
-            <CharacterPreview size="small" animate={false} showPet={false} />
+            <Me3D size={56} head />
             <div>
-              <p className="font-bold text-gray-800">{characterName || 'Adventurer'}</p>
+              <p className="font-bold text-gray-800">{myName}</p>
               <div className="flex items-center gap-2 text-sm">
                 <span>⭐ {totalStars}</span>
                 {currentStreak > 0 && <span>🔥 {currentStreak}</span>}

@@ -4,10 +4,9 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useRouter, useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { useCharacterStore } from '@/lib/stores/characterStore'
 import { useProgressStore } from '@/lib/stores/progressStore'
 import { useWorldStore } from '@/lib/stores/worldStore'
-import { CharacterPreview } from '@/components/character-creator/CharacterPreview'
+import { Me3D, useMyName } from '@/components/Me3D'
 import { LEVELS, isLevelUnlocked } from '@/lib/constants/levels'
 import { getWorldById, World } from '@/lib/constants/worlds'
 import { GAMES_TO_UNLOCK } from '@/lib/stores/progressStore'
@@ -20,8 +19,9 @@ export function WorldMap() {
 
   const [world, setWorld] = useState<World | null>(null)
 
-  const { _hasHydrated, characterName, hasCreatedCharacter } = useCharacterStore()
+  const myName = useMyName()
   const {
+    _hasHydrated,
     totalStars,
     moduleProgress,
     pipsForLevel,
@@ -34,17 +34,8 @@ export function WorldMap() {
   const [lockToast, setLockToast] = useState<string | null>(null)
 
   useEffect(() => {
-    // Phase 4.F regression fix: gate the routing decisions on hydration.
-    // Without this, the first render sees hasCreatedCharacter=false (the
-    // default Zustand state) and bounces the kid back to "/" before the
-    // persisted save loads — a returning-kid lockout. Same shape as the
-    // Phase 4.0 fix on /create-character and /wardrobe.
+    // Wait for the save to load before anything is decided from it.
     if (!_hasHydrated) return
-
-    if (!hasCreatedCharacter) {
-      router.push('/')
-      return
-    }
 
     const foundWorld = getWorldById(worldId)
     if (foundWorld) {
@@ -53,7 +44,7 @@ export function WorldMap() {
     } else {
       router.push('/worlds')
     }
-  }, [_hasHydrated, worldId, hasCreatedCharacter, router, setCurrentWorld])
+  }, [_hasHydrated, worldId, router, setCurrentWorld])
 
   if (!_hasHydrated || !world) {
     return (
@@ -143,9 +134,9 @@ export function WorldMap() {
             ←
           </motion.button>
           <div className="flex items-center gap-3 bg-white/80 rounded-full px-4 py-2 shadow-lg">
-            <CharacterPreview size="small" animate={false} showPet={false} />
+            <Me3D size={56} head />
             <div>
-              <p className="font-bold text-gray-800">{characterName}</p>
+              <p className="font-bold text-gray-800">{myName}</p>
               <span className="text-sm">⭐ {totalStars}</span>
             </div>
           </div>
@@ -294,7 +285,7 @@ export function WorldMap() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
       >
-        <CharacterPreview size="medium" animate showPet />
+        <Me3D size={140} />
       </motion.div>
 
       {/* Decorative world objects */}

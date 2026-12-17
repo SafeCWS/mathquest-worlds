@@ -3,8 +3,7 @@
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { sounds } from '@/lib/sounds/webAudioSounds'
-import { PresetAvatar } from '@/components/character-creator/PresetAvatars'
-import { useCharacterStore } from '@/lib/stores/characterStore'
+import { Me3D } from '@/components/Me3D'
 
 // Confetti particle type
 interface ConfettiParticle {
@@ -120,8 +119,6 @@ export function CelebrationOverlay({
   const [starBurst, setStarBurst] = useState<StarBurst[]>([])
   const [colorParticles, setColorParticles] = useState<ColorParticle[]>([])
   const [isVisible, setIsVisible] = useState(false)
-
-  const { avatarStyle, skinTone, hairColor, primaryColor } = useCharacterStore()
 
   // Pick a random encouragement on each celebration
   const encouragement = useMemo(() => {
@@ -477,15 +474,7 @@ export function CelebrationOverlay({
                   ease: 'easeInOut'
                 }}
               >
-                <PresetAvatar
-                  style={avatarStyle}
-                  emotion="celebrating"
-                  skinTone={skinTone}
-                  hairColor={hairColor}
-                  primaryColor={primaryColor}
-                  size={100}
-                  animate={true}
-                />
+                <Me3D e="celebrating" size={120} />
               </motion.div>
             </motion.div>
 
