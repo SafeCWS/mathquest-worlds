@@ -7,8 +7,8 @@ import { useCallback, useEffect, useRef, type ReactNode } from 'react'
 //
 // Phase 2.3 of purrfect-gliding-barto.md replaces the home-page navigation
 // to /preferences and /parent with this in-place panel. No page transitions,
-// no blank loading screens — Tina taps Settings and the panel slides in over
-// the menu she already knows.
+// no blank loading screens — a child taps Settings and the panel slides in over
+// the menu they already know.
 //
 // Accessibility contract (WCAG 2.1 AA):
 //   - role="dialog" + aria-modal="true" so screen readers announce it as a
