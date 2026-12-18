@@ -5,6 +5,7 @@ import type { Emotion } from '@/components/art/kit'
 import type { Look } from '@/components/art/people'
 import { again, noWebGL } from '@/lib/kid3d/pictures'
 import type { View } from '@/lib/kid3d/view'
+import { afterPaint } from './afterPaint'
 import { ROOM, castOf, fullFrame, roomy, type Cast, type Frame3D, type Outfit } from '@/lib/kid3d/who'
 
 const FULL: Frame3D = { w: 1.9, h: 2.25, y: -0.1 }, WITH_PET: Frame3D = { w: 2.8, h: 2.25, y: -0.1, x: 0.34 }
@@ -31,7 +32,7 @@ export function Live3D({ cast, frame, e = 'neutral', yaw = 0, edge, label, class
       if (noWebGL()) return setState('flat')
       setState('wait'); id = window.setTimeout(() => setTurn((n) => n + 1), again(tries.current++)) // a new canvas: a lost one cannot be used again
     }
-    const load = noWebGL() ? Promise.reject(new Error('no WebGL')) : import('@/lib/kid3d/view')
+    const load = afterPaint().then(() => noWebGL() ? Promise.reject(new Error('no WebGL')) : import('@/lib/kid3d/view'))
     load.then(({ createView }) => {
       if (gone || !canvas.current) return
       const w = wish.current; worn.current = w.kit

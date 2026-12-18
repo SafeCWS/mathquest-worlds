@@ -4,6 +4,7 @@ import { createContext, lazy, Suspense, useContext, useEffect, useState, type CS
 import type { Emotion } from '@/components/art/kit'
 import { again, hold, keyOf, noWebGL, picture, ready, type Pic } from '@/lib/kid3d/pictures'
 import type { Shot, Subject } from '@/lib/kid3d/studio'
+import { afterPaint } from './afterPaint'
 import { ROOM, fullFrame, roomy, type Cast, type Creature, type Frame3D } from '@/lib/kid3d/who'
 
 /* Everyone who stands still: a picture drawn once with the live figures' renderer, then kept on the device.
@@ -26,14 +27,15 @@ export function usePicture(shot: Shot, also?: readonly Emotion[], keep?: boolean
       const p = picture(key, shot); free(); free = hold(key)
       p.then((pic) => { if (!gone) set({ same, pic }) }, () => { if (gone) return; if (noWebGL()) setFlat(true); else id = window.setTimeout(ask, again(n), n + 1) }) // the placeholder stays until it works
     }
-    ask(0)
+    if (ready(key)) ask(0); else void afterPaint().then(() => { if (!gone) ask(0) })
     return () => { gone = true; window.clearTimeout(id); free() }
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   const more = also?.join() ?? ''
   useEffect(() => {
     if (!more) return
-    const id = window.setTimeout(() => { for (const e of more.split(',') as Emotion[]) { const s = { ...shot, e }; picture(keyOf(s), s).catch(() => {}) } }, 60) // after the ones on screen
-    return () => window.clearTimeout(id)
+    let id = 0, gone = false
+    void afterPaint().then(() => { if (!gone) id = window.setTimeout(() => { for (const e of more.split(',') as Emotion[]) { const s = { ...shot, e }; picture(keyOf(s), s).catch(() => {}) } }, 60) }) // after the ones on screen
+    return () => { gone = true; window.clearTimeout(id) }
   }, [same, more]) // eslint-disable-line react-hooks/exhaustive-deps
   return flat ? 'flat' : ready(key) ?? (got && (keep || got.same === same) ? got.pic : undefined)
 }
