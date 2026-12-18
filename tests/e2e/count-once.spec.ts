@@ -58,8 +58,9 @@ test('older game (Jungle Level 3): double taps count each question and the finis
   await page.waitForTimeout(4000) // a second count would come late
   const end = await saved(page, 3)
   expect(end.passed).toBe(1)
-  expect(end.right).toBeLessThanOrEqual(asked)
-  expect(end.right).toBeGreaterThanOrEqual(5)
+  // the older games ask 3 questions; each answer tapped twice counts once
+  expect(asked).toBeGreaterThanOrEqual(3)
+  expect(end.right - start.right).toBe(asked)
   expect(end.stars - start.stars).toBeGreaterThanOrEqual(1)
   expect(end.stars - start.stars).toBeLessThanOrEqual(4) // 3 and the time star
 })
