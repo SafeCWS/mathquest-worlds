@@ -11,7 +11,8 @@ const savedPin = (page: Page) => page.evaluate(() => JSON.parse(localStorage.get
 /** Choose and repeat, if the page lets us. */
 async function tryToSet(page: Page, pin: string) {
   const pad = page.getByTestId('pin')
-  await pad.or(page.getByTestId('send-screen')).first().waitFor({ timeout: 30_000 })
+  // without a code typed for a new PIN the page goes back to the code: the send step, or the code page if one was sent in the last minutes
+  await pad.or(page.getByTestId('send-screen')).or(page.getByTestId('code-screen')).first().waitFor({ timeout: 30_000 })
   if (!(await pad.isVisible())) return
   await typePin(page, pin)
   await expect(page.getByTestId('pin-boxes')).toHaveAttribute('data-n', '0')

@@ -130,6 +130,7 @@ export function Round({ qs, player, rival, onAnswer, onDone, onLeave, world = 'j
 
   return (
     <main className="game game-element">
+      <h1 className="sr-only" data-testid="game-heading">{t('heading', { n: i + 1, total: QUESTIONS })}</h1>
       <Stage world={world} streak={pieces} three={(size !== 'phone' || px >= 120) && <Stand3D who={player.who} look={size === 'phone' ? { ...player.look, pet: '' } : player.look} e={mood} vw={WIDE[size]} vh={820} yaw={size === 'phone' ? 0 : 0.2}
         {...(size === 'stage' ? { x: 146, h: 286, feet: 780 } : size === 'portrait' ? { x: 406, h: 188, feet: 780 } : { x: 590, h: px / k / WHOLE, feet: 806 })} />}>
         {size !== 'phone' && <In who={rival?.who ?? OTTER} e={palMood} also={PAL} yaw={-0.2} x={size === 'stage' ? (rival ? 1054 : 1036) : rival ? 798 : 784} h={size === 'stage' ? (rival ? 262 : 300) : rival ? 164 : 188} />}

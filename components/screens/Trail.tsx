@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { BADGE_NAME, PadlockArt, StarArt, type Badge } from '@/components/art/badges'
 import type { World } from '@/components/art/scenes'
 import { Live } from '@/components/Kid3D'
@@ -14,19 +14,60 @@ import { starsLeft, theWorld, useMe, worldOf, worldText } from '@/lib/view/me'
 
 const LEVELS: Badge[] = ['friends', 'adding', 'takeaway', 'big', 'tables', 'shares']
 
+/** The height the path was drawn for; it is never shorter, and grows when the cards need more room. */
+const DRAWN: Record<Exclude<Size, 'stage'>, number> = { phone: 700, portrait: 940 }
+const GAP = 12 // the least space between two cards, or a card and the next stone
+
+/**
+ * Phone and portrait: the stones stand one above the other, so each step is as tall as the two cards beside it
+ * need (`heights`, measured), and never shorter than the drawing. Returns each stone's height in % from the
+ * bottom, and the height in px that gives every card its room. Before the cards are measured: the drawing.
+ */
+function rows(size: Exclude<Size, 'stage'>, here: number, heights: number[] | null) {
+  const even = DRAWN[size] / 6
+  if (!heights) return { at: LEVELS.map((_, i) => even * (i + 0.5) / DRAWN[size] * 100), px: DRAWN[size] }
+  const stone = (i: number) => (size === 'phone' ? 80 : 96) + (i === here ? 16 : 0) + 8 // its shadow below
+  const half = (i: number) => Math.max(heights[i], stone(i)) / 2
+  const y = [Math.max(even / 2, half(0) + GAP)]
+  for (let i = 1; i < LEVELS.length; i++) y.push(y[i - 1] + Math.max(even, half(i - 1) + half(i) + GAP))
+  const px = y[LEVELS.length - 1] + Math.max(even / 2, half(LEVELS.length - 1) + GAP)
+  return { at: y.map((v) => (v / px) * 100), px: Math.ceil(px) }
+}
+
 /** Middle of each stone, in % of the page under the bar. Her place is kept free beside the next stone. */
-function layout(size: Size, here: number) {
+function layout(size: Size, here: number, heights: number[] | null) {
   if (size === 'stage') {
     const gap = 100 / 7
     const y = [66, 57, 47, 36, 25, 15] // from the bridge up to the treetops
     return { her: { x: gap * (here + 0.56), y: here ? (y[here - 1] + y[here]) / 2 + 19 : y[0] }, // she stands under the path
       stones: y.map((v, i) => ({ x: gap * (i + (i >= here ? 1.5 : 0.5)) - (i >= here ? 0.6 : 0), y: v })) }
   }
-  const step = 100 / 6
-  const stones = LEVELS.map((_, i) => ({ x: size === 'phone' ? (i % 2 ? 76 : 24) : i % 2 ? 36.6 : 63.4, y: 100 - step * (i + 0.5) }))
+  const { at, px } = rows(size, here, heights)
+  const stones = LEVELS.map((_, i) => ({ x: size === 'phone' ? (i % 2 ? 76 : 24) : i % 2 ? 36.6 : 63.4, y: 100 - at[i] }))
   // phone: she stands between the stone and its label; portrait: labels are outside, she is inside the bend of the path
   const side = size === 'phone' ? (here % 2 ? -23.5 : 23.5) : here % 2 ? 29 : -29
-  return { her: { x: stones[here].x + side, y: stones[here].y }, stones }
+  return { her: { x: stones[here].x + side, y: stones[here].y }, stones, px }
+}
+
+/** The height of every card, and the width of the map: measured again whenever one changes (fonts, language, a new level). */
+function useCards() {
+  const trail = useRef<HTMLDivElement>(null)
+  const [seen, setSeen] = useState<{ heights: number[]; width: number } | null>(null)
+  useLayoutEffect(() => {
+    const box = trail.current
+    if (!box) return
+    const measure = () => {
+      const heights = [...box.querySelectorAll<HTMLElement>('.stone__l')].map((l) => l.offsetHeight)
+      const width = box.clientWidth
+      setSeen((s) => (s && s.width === width && s.heights.join() === heights.join() ? s : { heights, width }))
+    }
+    measure()
+    const watch = new ResizeObserver(measure)
+    watch.observe(box)
+    box.querySelectorAll('.stone__l').forEach((l) => watch.observe(l))
+    return () => watch.disconnect()
+  })
+  return { trail, seen }
 }
 
 const Pip = ({ on }: { on: boolean }) => <i className={on ? 'is-on' : ''}>{on && <Icon name="check" size={12} w={5} />}</i>
@@ -44,7 +85,10 @@ export function Trail() {
   const name = useName()
   const setCurrentWorld = useWorldStore((s) => s.setCurrentWorld)
   const here = me.level
-  const { her, stones } = layout(size, here)
+  const { trail, seen } = useCards()
+  const { her, stones, px } = layout(size, here, seen?.heights ?? null)
+  // landscape: the cards hang under their stones, so each is narrower than the space between two stones
+  const card = seen && size === 'stage' ? Math.min(152, Math.floor(seen.width / 7) - GAP) : 152
   const [told, setTold] = useState<number | null>(null)
   const timer = useRef(0)
   useEffect(() => { setCurrentWorld(savedWorldId(id)) }, [setCurrentWorld])
@@ -70,8 +114,7 @@ export function Trail() {
         mid={<div className="place"><h1>{title}</h1><p>{line}</p></div>}
         right={<><Lang /><span className="pill wide-only"><Pic who={me} size={40} head />{name(me)}</span></>} />
       <p className="facts num" data-testid="facts"><span><StarArt size={24} />{t('starsHere', { n: me.starsIn(id) })}</span><span>{t('levelsPlayed', { n: me.playedIn(id) })}</span></p>
-      {/* trail--more: the label with both Play and "More games" needs more room on a phone */}
-      <div className={`trail trail--${size}${here < 2 ? ' trail--more' : ''}`} data-testid="trail">
+      <div ref={trail} className={`trail trail--${size}`} data-testid="trail" style={{ minHeight: px, '--card': `${card}px` } as React.CSSProperties}>
         <svg className="trail__path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{[0, 1].map((k) => <path key={k} d={'M' + stones.map((s) => `${s.x} ${s.y}`).join('L')} vectorEffect="non-scaling-stroke" />)}</svg>
         <div className="trail__her" style={{ left: `${her.x}%`, top: `${her.y}%` }} aria-hidden="true"><Live who={me.who} look={size === 'phone' ? { ...me.look, pet: '' } : me.look} e="happy" size={size === 'phone' ? 96 : size === 'stage' ? 190 : 150} /></div>
         {stones.map((s, i) => {

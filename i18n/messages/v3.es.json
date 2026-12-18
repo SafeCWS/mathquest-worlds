@@ -37,7 +37,7 @@
     "lockStarsLong": "Gane {n, plural, one {# estrella más} other {# estrellas más}} para abrir el Nivel {level}."
   },
   "game": {
-    "leave": "Salir", "question": "Pregunta {n} de {total}", "score": "Puntos: {n}", "points": "puntos",
+    "leave": "Salir", "heading": "Juego de sumar, pregunta {n} de {total}", "question": "Pregunta {n} de {total}", "score": "Puntos: {n}", "points": "puntos",
     "hint": "Pista", "hintMore": "Otra pista", "hintNone": "No hay más pistas", "hintWorth": "Vale 5 con pista", "worth": "Vale +{n}",
     "read": "Léamelo", "speak": "¿Cuánto es {sum}?", "plus": "más", "equals": "es igual a", "how": "Toque la respuesta o arrástrela al espacio.", "slot": "Espacio para la respuesta",
     "choice": "Respuesta {n}", "choiceRight": "Respuesta {n}, correcta", "choiceMine": "Respuesta {n}, la que eligió",

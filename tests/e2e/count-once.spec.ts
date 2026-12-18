@@ -31,6 +31,7 @@ test('older game (Jungle Level 3): double taps count each question and the finis
   test.setTimeout(240_000)
   await withLevels(page, [1, 2])
   await page.goto('/worlds/jungle/3/1')
+  await page.getByRole('button', { name: /Let's Play/ }).click({ timeout: 60_000 }) // the guide's card comes first
   const answer = () => page.evaluate(() => { // the middle of the button with the right answer, when it can be tapped
     const sum = document.body.innerText.match(/(\d+)\s*[-−]\s*(\d+)\s*=/)
     if (!sum) return null
@@ -74,6 +75,8 @@ async function playNew(page: Page, between?: () => Promise<void>) {
     const i = (await tiles.allInnerTexts()).findIndex((x) => Number(x.trim()) === sum)
     const b = (await tiles.nth(i).boundingBox())!
     await tapTwice(page, b.x + b.width / 2, b.y + b.height / 2)
+    // the second tap must not answer the next question: it is 900 ms away
+    await expect(page.getByTestId('next')).toHaveCount(0)
     if (q === 3) await between?.()
   }
   await expect(page.getByTestId('finish')).toBeVisible({ timeout: 30_000 })

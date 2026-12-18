@@ -37,7 +37,7 @@
     "lockStarsLong": "Earn {n, plural, one {# more star} other {# more stars}} to open Level {level}."
   },
   "game": {
-    "leave": "Leave", "question": "Question {n} of {total}", "score": "Points: {n}", "points": "points",
+    "leave": "Leave", "heading": "Adding game, question {n} of {total}", "question": "Question {n} of {total}", "score": "Points: {n}", "points": "points",
     "hint": "Hint", "hintMore": "Another hint", "hintNone": "No more hints", "hintWorth": "Worth 5 with a hint", "worth": "Worth +{n}",
     "read": "Read it to me", "speak": "What is {sum}?", "plus": "plus", "equals": "equals", "how": "Tap the answer, or drag it to the space.", "slot": "Empty space for the answer",
     "choice": "Answer {n}", "choiceRight": "Answer {n}, correct", "choiceMine": "Answer {n}, your answer",

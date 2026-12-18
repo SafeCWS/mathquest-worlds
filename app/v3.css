@@ -189,7 +189,7 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 }
 
 /* ---------- level map ---------- */
-.mq .mapp { min-height: 100dvh; overflow-x: clip; } .mq .trail { min-height: 692px; } .mq .trail--phone { min-height: 700px; } .mq .trail--phone.trail--more { min-height: 864px; } .mq .trail--portrait { min-height: 940px; } /* the size it was drawn for; shorter screens scroll */ .mq .mapp .pet { display: none; }
+.mq .mapp { min-height: 100dvh; overflow-x: clip; } .mq .trail { min-height: 692px; } .mq .trail--phone { min-height: 700px; } .mq .trail--portrait { min-height: 940px; } /* the size it was drawn for; shorter screens scroll */ .mq .mapp .pet { display: none; }
 .mq .place { text-align: center; } .mq .place h1 { font-size: 32px; line-height: 40px; font-weight: 700; } .mq .place p { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--mq-ink-2); }
 .mq .pill { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 600; white-space: nowrap; }
 .mq .facts { position: relative; z-index: 2; margin: 16px auto 0; display: flex; gap: 4px 24px; align-items: center; justify-content: center; flex-wrap: wrap; background: white; border-radius: var(--mq-r-label); padding: 8px 16px; font-size: 16px; line-height: 24px; font-weight: 500; }
@@ -208,7 +208,8 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 .mq .stone__tick { position: absolute; right: -8px; top: -4px; width: 32px; height: 32px; border-radius: 999px; display: grid; place-items: center; background: white; color: var(--mq-go); border: 2px solid var(--mq-go); }
 .mq .stone__l { position: absolute; top: 64px; left: -76px; width: 152px; padding: 8px; border-radius: var(--mq-r-label); background: white; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 16px; line-height: 20px; }
 .mq .stone--next .stone__l { top: 76px; }
-.mq .stone__l b { font-weight: 600; text-wrap: balance; } .mq .stone__l small { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--mq-ink-2); text-wrap: balance; }
+.mq .trail--stage .stone__l { width: var(--card, 152px); left: calc(var(--card, 152px) / -2); } /* narrower than the space between two stones (Trail.tsx) */
+.mq .sheet .t18, .mq .sheet .t16, .mq .card > p { text-wrap: balance; } /* approved app/social.css:112 */.mq .stone__l b { font-weight: 600; text-wrap: balance; } .mq .stone__l small { font-size: 16px; line-height: 20px; font-weight: 500; color: var(--mq-ink-2); text-wrap: balance; }
 .mq .stone__play { width: 100%; min-height: 48px; padding: 0 8px; margin-top: 4px; }
 .mq .stone__more { width: 100%; padding: 0; font-size: 16px; white-space: nowrap; }
 .mq .pips { display: inline-flex; align-items: center; gap: 4px; } .mq .pips small { margin-left: 4px; }
@@ -221,7 +222,7 @@ body:has(.mq--screen) { color: var(--mq-ink); background: white; min-height: 100
 .mq .trail--portrait .stone--odd .stone__l, .mq .trail--phone .stone--odd .stone__l { left: auto; right: 64px; } .mq .trail--portrait .stone--next.stone--odd .stone__l { left: auto; right: 76px; }
 .mq .trail--portrait .trail__her { transform: translate(-50%, -50%); }
 .mq .trail--phone .stone__n { left: -40px; top: -40px; width: 80px; height: 80px; font-size: 32px; } .mq .trail--phone .stone--next .stone__n { left: -48px; top: -48px; width: 96px; height: 96px; font-size: 40px; }
-.mq .trail--phone .stone__l { left: 52px; width: 168px; } .mq .trail--phone .stone--odd .stone__l { right: 52px; } .mq .trail--phone.trail--more .stone--passed:not(.stone--here) .stone__l { left: 68px; }.mq .trail--phone .stone--here .stone__l { left: 140px; width: 142px; } .mq .trail--phone .stone--here.stone--odd .stone__l { left: auto; right: 140px; }
+.mq .trail--phone .stone__l { left: 52px; width: 168px; } .mq .trail--phone .stone--odd .stone__l { right: 52px; }.mq .trail--phone .stone--here .stone__l { left: 140px; width: 142px; } .mq .trail--phone .stone--here.stone--odd .stone__l { left: auto; right: 140px; }
 .mq .trail--portrait .stone__why, .mq .trail--phone .stone__why { left: 50%; right: auto; translate: -50% 0; bottom: 50%; margin-bottom: -40px; }
 .mq .locked { margin-block: auto; } .mq .locked .btn { margin-top: 8px; }
 .mq .sbar { width: 100%; height: 24px; border-radius: 999px; background: var(--mq-line); border: 2px solid var(--mq-ink); overflow: hidden; } .mq .sbar span { display: block; height: 100%; background: var(--mq-star); border-right: 2px solid var(--mq-ink); transform-origin: left; }
