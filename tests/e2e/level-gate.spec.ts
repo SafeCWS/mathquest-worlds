@@ -27,6 +27,8 @@
 import { test, expect } from './silence'
 import type { Page } from '@playwright/test'
 
+/** The Jungle has the new 3D map (last block below). The other worlds keep this one, and Lovely Cat is open from the start. */
+const OLDER_MAP = '/worlds/lovelycat'
 const STORAGE_KEY = 'mathquest-progress'
 const CHARACTER_KEY = 'mathquest-character'
 
@@ -115,9 +117,9 @@ async function seedStores(page: Page, progressBlob: string) {
 test.describe('level gate — pip counters', () => {
   test('first level shows 0/3 pips on a fresh save', async ({ page }) => {
     await seedStores(page, buildProgressBlob({}))
-    await page.goto('/worlds/jungle')
+    await page.goto(OLDER_MAP)
     // Wait for hydration — the WorldMapPage gates on world && hasCreatedCharacter.
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible()
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible()
     // Each level node has an aria-label "0 of 3 games complete" when no
     // gate progress exists. We assert at least one such pip group exists.
     await expect(
@@ -127,8 +129,8 @@ test.describe('level gate — pip counters', () => {
 
   test('level 1 with 2/3 pips renders the partial fill', async ({ page }) => {
     await seedStores(page, buildProgressBlob({ level1Pips: 2 }))
-    await page.goto('/worlds/jungle')
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible()
+    await page.goto(OLDER_MAP)
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible()
     // Level 1 should now have an aria-label="2 of 3 games complete".
     await expect(
       page.locator('[aria-label="2 of 3 games complete"]').first()
@@ -144,8 +146,8 @@ test.describe('level gate — pip counters', () => {
     // without needing to simulate the actual game-play to get there
     // (that's what the unit-level recordGameComplete tests cover).
     await seedStores(page, buildProgressBlob({ level1Pips: 3 }))
-    await page.goto('/worlds/jungle')
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible()
+    await page.goto(OLDER_MAP)
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible()
 
     // Level nodes animate in with a staggered delay (index * 0.15 + 0.3s).
     // The longest delay is at LEVELS.length - 1 ≈ 1.0s. Wait for animation
@@ -172,8 +174,8 @@ test.describe('level gate — locked-tap forgiveness', () => {
     // No pips on level 1 → level 2 is gate-locked. Tap it and assert the
     // bottom toast appears with the actionable "{N} more games" copy.
     await seedStores(page, buildProgressBlob({}))
-    await page.goto('/worlds/jungle')
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible()
+    await page.goto(OLDER_MAP)
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible()
     // Wait for the staggered level-node animation to settle before
     // dispatching the tap.
     await page.waitForTimeout(1500)
@@ -197,8 +199,8 @@ test.describe('level gate — locked-tap forgiveness', () => {
 
   test('tapping a locked level does NOT navigate', async ({ page }) => {
     await seedStores(page, buildProgressBlob({}))
-    await page.goto('/worlds/jungle')
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible()
+    await page.goto(OLDER_MAP)
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible()
     await page.waitForTimeout(1500)
 
     const initialUrl = page.url()
@@ -209,6 +211,27 @@ test.describe('level gate — locked-tap forgiveness', () => {
     // ~250ms; if a nav was going to happen it'd be faster than the toast.
     await page.waitForTimeout(500)
     expect(page.url()).toBe(initialUrl)
+  })
+})
+
+test.describe('level gate — the 3D Jungle map', () => {
+  test('two games passed on Level 1: Level 2 is closed, says why, and does not open', async ({ page }) => {
+    await seedStores(page, buildProgressBlob({ level1Pips: 2, totalStars: 0 }))
+    await page.goto('/worlds/jungle')
+    await expect(page.getByTestId('level-1')).toHaveAttribute('data-kind', 'next', { timeout: 30_000 })
+    await expect(page.getByTestId('level-2')).toHaveAttribute('data-kind', 'locked')
+    await page.getByTestId('level-2').getByRole('button').first().click()
+    await expect(page.getByTestId('why')).toContainText('1 more game')
+    expect(new URL(page.url()).pathname).toBe('/worlds/jungle')
+  })
+
+  test('three games passed: Level 2 is next, and Play opens it', async ({ page }) => {
+    await seedStores(page, buildProgressBlob({ level1Pips: 3 }))
+    await page.goto('/worlds/jungle')
+    await expect(page.getByTestId('level-1')).toHaveAttribute('data-kind', 'passed', { timeout: 30_000 })
+    await expect(page.getByTestId('level-2')).toHaveAttribute('data-kind', 'next')
+    await page.getByTestId('play').click()
+    await expect(page).toHaveURL(/\/play\/addition\?level=2/, { timeout: 30_000 })
   })
 })
 
@@ -223,8 +246,8 @@ test.describe('level gate — wrong rounds do not punish', () => {
     // it.
     await seedStores(page, buildProgressBlob({ level1Pips: 2 }))
 
-    await page.goto('/worlds/jungle')
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible({ timeout: 10000 })
+    await page.goto(OLDER_MAP)
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible({ timeout: 10000 })
     await page.waitForTimeout(1500)
     await expect(
       page.locator('[aria-label="2 of 3 games complete"]').first()
@@ -232,7 +255,7 @@ test.describe('level gate — wrong rounds do not punish', () => {
 
     // Reload — Zustand should rehydrate to the same 2/3 state.
     await page.reload()
-    await expect(page.locator('text=Jungle Adventure').first()).toBeVisible({ timeout: 10000 })
+    await expect(page.locator('text=Lovely Cat Party').first()).toBeVisible({ timeout: 10000 })
     await page.waitForTimeout(1500)
     await expect(
       page.locator('[aria-label="2 of 3 games complete"]').first()

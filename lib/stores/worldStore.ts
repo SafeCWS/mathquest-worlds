@@ -1,8 +1,9 @@
 // World progression state store
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { WORLDS, World, isWorldUnlocked, getWorldById } from '@/lib/constants/worlds'
-import { safeJSONStorage } from './safeStorage'
+import { followOtherTabs, pullSaved, safeJSONStorage } from './safeStorage'
 import { count, listOf, mergeSaved, orNull, recordOf, shape, text, type Clean } from './savedState'
 
 export interface WorldProgress {
@@ -49,6 +50,9 @@ const cleanWorlds: { [K in keyof WorldState]?: Clean<WorldState[K]> } = {
   newlyUnlockedWorld: orNull(text),
 }
 
+/** First line of every action that writes: start from what another tab may have saved. */
+const latest = () => pullSaved(useWorldStore)
+
 export const useWorldStore = create<WorldState>()(
   persist(
     (set, get) => ({
@@ -58,6 +62,7 @@ export const useWorldStore = create<WorldState>()(
       newlyUnlockedWorld: null,
 
       setCurrentWorld: (worldId) => {
+        latest()
         const { unlockedWorlds } = get()
         if (unlockedWorlds.includes(worldId)) {
           set({ currentWorldId: worldId })
@@ -65,6 +70,7 @@ export const useWorldStore = create<WorldState>()(
       },
 
       checkWorldUnlocks: (totalStars) => {
+        latest()
         const { unlockedWorlds, worldProgress } = get()
 
         // Get completed worlds for rainbow realm check
@@ -100,6 +106,7 @@ export const useWorldStore = create<WorldState>()(
       },
 
       markWorldAsSeen: (worldId) => {
+        latest()
         set((state) => {
           if (state.unlockedWorlds.includes(worldId)) {
             return state
@@ -109,6 +116,7 @@ export const useWorldStore = create<WorldState>()(
       },
 
       recordLevelComplete: (worldId, levelId, stars) => {
+        latest()
         set((state) => {
           const current = state.worldProgress[worldId] || {
             worldId,
@@ -156,10 +164,12 @@ export const useWorldStore = create<WorldState>()(
       },
 
       clearNewlyUnlockedWorld: () => {
+        latest()
         set({ newlyUnlockedWorld: null })
       },
 
       resetWorldProgress: () => {
+        latest()
         set({
           currentWorldId: 'jungle',
           worldProgress: {},
@@ -169,7 +179,7 @@ export const useWorldStore = create<WorldState>()(
       }
     }),
     {
-      name: 'mathquest-worlds',
+      name: playerKey('mathquest-worlds'),
       version: 1, // do not raise: see savedState.ts
       storage: safeJSONStorage<WorldState>(),
       migrate: (persisted) => persisted as WorldState,
@@ -177,3 +187,5 @@ export const useWorldStore = create<WorldState>()(
     }
   )
 )
+
+followOtherTabs(useWorldStore)

@@ -1,7 +1,8 @@
 // Unlocks tracking store
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { safeJSONStorage } from './safeStorage'
+import { playerKey } from '@/lib/players/keys'
+import { followOtherTabs, pullSaved, safeJSONStorage } from './safeStorage'
 import { count, listOf, mergeSaved, shape, text, type Clean } from './savedState'
 
 export interface UnlockNotification {
@@ -91,16 +92,21 @@ const cleanUnlocks: { [K in keyof UnlocksState]?: Clean<UnlocksState[K]> } = {
   achievements: listOf(text),
 }
 
+/** First line of every action that writes: start from what another tab may have saved. */
+const latest = () => pullSaved(useUnlocksStore)
+
 export const useUnlocksStore = create<UnlocksState>()(
   persist(
     (set, get) => ({
       _hasHydrated: false,
-      setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
+      // Only a change is written: reading a save again must not write it
+      setHasHydrated: (state: boolean) => { if (get()._hasHydrated !== state) set({ _hasHydrated: state }) },
       unlockedItems: [],
       pendingUnlocks: [],
       achievements: [],
 
       unlockItem: (itemId, itemName, category) => {
+        latest()
         if (get().unlockedItems.includes(itemId)) return
 
         const notification: UnlockNotification = {
@@ -119,6 +125,7 @@ export const useUnlocksStore = create<UnlocksState>()(
       },
 
       unlockAchievement: (achievementId, achievementName, emoji) => {
+        latest()
         if (get().achievements.includes(achievementId)) return
 
         const notification: UnlockNotification = {
@@ -137,12 +144,14 @@ export const useUnlocksStore = create<UnlocksState>()(
       },
 
       clearPendingUnlock: (id) => {
+        latest()
         set((state) => ({
           pendingUnlocks: state.pendingUnlocks.filter((u) => u.id !== id)
         }))
       },
 
       clearAllPendingUnlocks: () => {
+        latest()
         set({ pendingUnlocks: [] })
       },
 
@@ -363,6 +372,7 @@ export const useUnlocksStore = create<UnlocksState>()(
       },
 
       resetUnlocks: () => {
+        latest()
         set({
           unlockedItems: [],
           pendingUnlocks: [],
@@ -371,7 +381,7 @@ export const useUnlocksStore = create<UnlocksState>()(
       }
     }),
     {
-      name: 'mathquest-unlocks',
+      name: playerKey('mathquest-unlocks'),
       version: 1, // do not raise: see savedState.ts
       storage: safeJSONStorage<UnlocksState>(),
       migrate: (persisted) => persisted as UnlocksState,
@@ -383,3 +393,5 @@ export const useUnlocksStore = create<UnlocksState>()(
     }
   )
 )
+
+followOtherTabs(useUnlocksStore)

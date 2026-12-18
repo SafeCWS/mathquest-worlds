@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:unit": "tsx --test lib/sounds/__tests__/*.test.ts lib/constants/__tests__/*.test.ts lib/auth/__tests__/*.test.ts lib/math/__tests__/*.test.ts lib/navigation/__tests__/*.test.ts lib/stores/__tests__/*.test.ts",
+    "test:unit": "tsx --test lib/sounds/__tests__/*.test.ts lib/constants/__tests__/*.test.ts lib/auth/__tests__/*.test.ts lib/math/__tests__/*.test.ts lib/navigation/__tests__/*.test.ts lib/stores/__tests__/*.test.ts lib/players/__tests__/*.test.ts lib/games/__tests__/*.test.ts lib/grownups/__tests__/*.test.ts",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -25,6 +25,7 @@
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "sortablejs": "^1.15.7",
+    "three": "0.186.1",
     "zustand": "^5.0.10"
   },
   "devDependencies": {
@@ -34,6 +35,7 @@
     "@types/nodemailer": "8.0.2",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/three": "0.186.0",
     "eslint": "^9",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "^4",

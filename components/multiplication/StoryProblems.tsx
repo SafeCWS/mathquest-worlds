@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import { getRandomFacts, type MultiplicationFact } from '@/lib/constants/multiplicationTables'
-import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { generateWrongAnswers, shuffleAnswers } from '@/lib/utils/multiplicationDifficulty'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { speak } from '@/lib/sounds/speechUtils'
@@ -167,7 +167,7 @@ export default function StoryProblems({ tableNumber }: StoryProblemsProps) {
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null)
   const [showCountAnimation, setShowCountAnimation] = useState(false)
   const [animatedCount, setAnimatedCount] = useState(0)
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { isLocked, triggerCooldown } = useInteractionCooldown()
   const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([])
@@ -519,7 +519,7 @@ export default function StoryProblems({ tableNumber }: StoryProblemsProps) {
                        border-4 border-white/30 min-h-[56px]"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={handlePlayAgain}
+            onClick={() => { newGame(); handlePlayAgain() }}
           >
             Play Again!
           </motion.button>

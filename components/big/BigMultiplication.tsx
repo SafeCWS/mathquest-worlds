@@ -7,6 +7,8 @@ import { AnimatePresence, motion, useAnimate, useIsPresent } from 'motion/react'
 import { useLocale, useTranslations } from 'next-intl'
 import { KidButton } from '@/components/ui/KidButton'
 import { sfx } from '@/lib/audio/sfx'
+import { newGameId } from '@/lib/games/deal'
+import { countGame } from '@/lib/games/finish'
 import { misconceptionHint, type StepHighlight } from '@/lib/math/stepScripts'
 import { daysPlayedStreak, markPlayedToday } from '@/lib/stores/daysPlayed'
 import { cancelSpeech } from '@/lib/sounds/speechUtils'
@@ -454,6 +456,7 @@ export function BigMultiplication() {
       // getState() because recordGameComplete() just changed the store and this closure is stale.
       const wasLocked = level < 3 && !isUnlocked((level + 1) as BigLevel)
       recordGameComplete(level)
+      countGame(newGameId()) // streak and daily goal; `award` above already lets each game through once
       const nowOpen = level < 3 && useBigMultStore.getState().isUnlocked((level + 1) as BigLevel)
       if (wasLocked && nowOpen) unlocked = (level + 1) as BigLevel
     }

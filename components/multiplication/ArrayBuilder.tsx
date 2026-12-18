@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import interact from 'interactjs'
 import { getRandomFacts, MultiplicationFact } from '@/lib/constants/multiplicationTables'
-import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { speakEquation } from '@/lib/sounds/speechUtils'
 import { CelebrationOverlay, useCelebration } from '@/components/game/CelebrationOverlay'
@@ -50,7 +50,7 @@ export default function ArrayBuilder({ tableNumber }: ArrayBuilderProps) {
   const [game, setGame] = useState<GameState>(() => initGame(tableNumber))
   const [gameComplete, setGameComplete] = useState(false)
   const [earnedStars, setEarnedStars] = useState(0)
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { hintLevel, showHint, resetHint, totalHintsUsed, visualProps, hintPenalty } =
     useHintSystem()
@@ -627,7 +627,7 @@ export default function ArrayBuilder({ tableNumber }: ArrayBuilderProps) {
                          border-4 border-white/30 min-h-[48px]"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={handlePlayAgain}
+              onClick={() => { newGame(); handlePlayAgain() }}
             >
               Play Again!
             </motion.button>

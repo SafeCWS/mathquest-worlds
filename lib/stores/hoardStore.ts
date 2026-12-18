@@ -15,9 +15,10 @@
 // rehydrates with max, and migrate() keeps the gems of any older/newer version.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { playerKey } from '@/lib/players/keys'
 import { onOtherTabWrite, readPersisted, safeJSONStorage } from './safeStorage'
 
-export const HOARD_STORAGE_KEY = 'mathquest-dragon-hoard'
+export const HOARD_STORAGE_KEY = playerKey('mathquest-dragon-hoard')
 /** Cap so a tampered value can't overflow the counter UI. */
 export const MAX_GEMS = 999_999
 

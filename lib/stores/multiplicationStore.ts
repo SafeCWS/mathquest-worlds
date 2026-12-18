@@ -7,7 +7,8 @@
 // attempts, unlocks or the speed high score.
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { safeJSONStorage } from './safeStorage'
+import { playerKey } from '@/lib/players/keys'
+import { followOtherTabs, pullSaved, safeJSONStorage } from './safeStorage'
 
 export type GameMode = 'explorer' | 'match' | 'memory' | 'dice' | 'missing' | 'speed'
   | 'array' | 'groups' | 'dragmatch' | 'numberline' | 'flip' | 'fingers'
@@ -40,6 +41,8 @@ export interface MultiplicationState {
   // Actions
   markExplored: (table: number) => void
   recordModeScore: (table: number, mode: GameMode, stars: number) => void
+  /** Keeps the highest; a lower score changes nothing. */
+  recordSpeedScore: (score: number) => void
   isTableUnlocked: (table: number) => boolean
   getTableMastery: (table: number) => TableMastery
   getTotalStars: () => number
@@ -207,11 +210,15 @@ function maxProgress(a: PersistedMultiplication, b: PersistedMultiplication): Pe
   }
 }
 
+/** First line of every action that writes: start from what another tab may have saved. */
+const latest = () => pullSaved(useMultiplicationStore)
+
 export const useMultiplicationStore = create<MultiplicationState>()(
   persist(
     (set, get) => ({
       _hasHydrated: false,
-      setHasHydrated: (state: boolean) => set({ _hasHydrated: state }),
+      // Only a change is written: reading a save again must not write it
+      setHasHydrated: (state: boolean) => { if (get()._hasHydrated !== state) set({ _hasHydrated: state }) },
 
       tables: {},
       unlockedTables: DEFAULT_UNLOCKED,
@@ -219,6 +226,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       speedHighScore: 0,
 
       markExplored: (table: number) => {
+        latest()
         const state = get()
         const existing = state.tables[table] || createDefaultTableMastery(table)
 
@@ -236,6 +244,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       },
 
       recordModeScore: (table: number, mode: GameMode, stars: number) => {
+        latest()
         const state = get()
         const existing = state.tables[table] || createDefaultTableMastery(table)
 
@@ -274,6 +283,12 @@ export const useMultiplicationStore = create<MultiplicationState>()(
         })
       },
 
+      recordSpeedScore: (score: number) => {
+        latest()
+        const best = count(score)
+        if (best > get().speedHighScore) set({ speedHighScore: best })
+      },
+
       isTableUnlocked: (table: number) => {
         return get().unlockedTables.includes(table)
       },
@@ -295,6 +310,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       },
 
       resetProgress: () => {
+        latest()
         set({
           tables: {},
           unlockedTables: DEFAULT_UNLOCKED,
@@ -304,7 +320,7 @@ export const useMultiplicationStore = create<MultiplicationState>()(
       },
     }),
     {
-      name: 'mathquest-multiplication',
+      name: playerKey('mathquest-multiplication'),
       version: 1,
       storage: safeJSONStorage<MultiplicationState>(),
       // Any other saved version (older OR newer): keep the progress; merge() takes the max.
@@ -321,3 +337,5 @@ export const useMultiplicationStore = create<MultiplicationState>()(
     }
   )
 )
+
+followOtherTabs(useMultiplicationStore)

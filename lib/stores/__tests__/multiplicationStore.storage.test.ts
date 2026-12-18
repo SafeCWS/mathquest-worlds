@@ -79,3 +79,19 @@ test('quota: a full storage never crashes a finished game', () => {
     storage.setItem = real
   }
 })
+
+test('the speed record only goes up, is saved, and starts from what another tab saved', () => {
+  mem.clear()
+  fresh()
+  st().recordSpeedScore(7)
+  st().recordSpeedScore(5)
+  for (const odd of [NaN, -3, Infinity]) st().recordSpeedScore(odd)
+  assert.equal(st().speedHighScore, 7)
+  const inSave = () => JSON.parse(mem.get(KEY)!) as { state: { speedHighScore: number } }
+  assert.equal(inSave().state.speedHighScore, 7)
+  const other = inSave()
+  other.state.speedHighScore = 12
+  mem.set(KEY, JSON.stringify(other))
+  st().recordSpeedScore(9)
+  assert.equal(inSave().state.speedHighScore, 12)
+})

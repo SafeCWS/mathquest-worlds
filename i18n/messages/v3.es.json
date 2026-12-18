@@ -1,0 +1,105 @@
+{
+  "common": { "appName": "MathQuest Worlds", "back": "Atrás", "cancel": "Cancelar", "home": "Inicio", "language": "Idioma", "english": "EN", "spanish": "ES", "englishFull": "Inglés", "spanishFull": "Español", "starsN": "{n, plural, one {# estrella} other {# estrellas}}" },
+  "login": {
+    "title": "Inicio de sesión del adulto",
+    "lead": "Inicie sesión una vez en este iPad. Después, sus hijos solo tocan su foto.",
+    "emailLabel": "Su correo electrónico",
+    "sendCode": "Enviar mi código",
+    "errorEmail": "Escriba un correo como nombre@example.com.",
+    "errorSend": "El código no se envió. Revise el internet y envíelo otra vez.",
+    "familyOnly": "Solo las familias en la lista de MathQuest pueden entrar.",
+    "remember": "Este iPad queda con la sesión iniciada por 30 días."
+  },
+  "who": { "title": "¿Quién va a jugar?", "lead": "Toque su foto.", "level": "Nivel {n}", "addPlayer": "Agregar jugador", "grownUps": "Para adultos", "signOut": "Cerrar sesión en este iPad", "notSaved": "Este iPad no está guardando. Apague la navegación privada y toque su foto otra vez.", "unsaved": "Las últimas estrellas todavía no se guardaron. Para el adulto: libere espacio en este iPad o apague la navegación privada y toque la foto otra vez." },
+  "home": {
+    "hi": "¡Hola, {name}!", "switch": "Cambiar jugador", "settings": "Ajustes", "grownUps": "Adultos", "continue": "Continuar", "play": "Jugar",
+    "continueLine": "Nivel {level}. {left, plural, one {Un juego más} other {# juegos más}} para pasarlo.",
+    "continueStars": "{n, plural, one {Falta # estrella} other {Faltan # estrellas}} para el Nivel {level}.",
+    "continueDone": "Pasó los 6 niveles. Juegue otra vez y gane más estrellas.",
+    "newPlayer": "Elija un mundo para empezar.",
+    "offline": "Sin internet. Puede seguir jugando.",
+    "starsLabel": "{n, plural, one {estrella} other {estrellas}}",
+    "streak": "{n, plural, =0 {Aún sin racha} one {Racha de # día} other {Racha de # días}}",
+    "goal": "Meta: {done} de {target} juegos", "goalDone": "Meta de hoy completa", "playerLevel": "Nivel de jugador {n}",
+    "moreStars": "{n, plural, one {Falta # estrella} other {Faltan # estrellas}}", "lockedAria": "{world}, cerrado. {left}.",
+    "more": "Más para hacer", "times": "Tablas de multiplicar", "timesLine": "Sigue: Tabla\u00a0{n}", "timesNew": "Empiece con la Tabla\u00a01", "timesAll": "Todas las tablas dominadas",
+    "wardrobe": "Ropero", "wardrobeLine": "Cambie su ropa", "progress": "Progreso", "progressLine": "Vea cuánto avanzó",
+    "rainbow": "Reino del Arcoíris", "rainbowLine": "Su mundo secreto está abierto",
+    "worldOpen": "¡Se abrió {world}!", "goThere": "Ir allá", "later": "Después", "sound": "Sonido", "volume": "Volumen"
+  },
+  "map": {
+    "starsHere": "{n, plural, one {# estrella ganada} other {# estrellas ganadas}} aquí", "levelsPlayed": "{n} de 6 niveles jugados",
+    "next": "Sigue", "passed": "Pasado", "play": "Jugar", "again": "Jugar otra vez", "moreGames": "Más juegos", "moreGamesFor": "Más juegos de {level}", "level": "Nivel {n}", "pips": "{n} de 3 juegos pasados",
+    "opens": "Con {n, plural, one {# estrella más} other {# estrellas más}} se abre {world}.", "have": "Tiene {n}", "opensAt": "Se abre con {n}", "playWorld": "Jugar {world}",
+    "lockGames": "{n, plural, one {Falta # juego} other {Faltan # juegos}} en el Nivel {on}",
+    "lockGamesLong": "Pase {n, plural, one {# juego más} other {# juegos más}} en el Nivel {on} para abrir el Nivel {level}.",
+    "lockStars": "{n, plural, one {Falta # estrella} other {Faltan # estrellas}}",
+    "lockStarsLong": "Gane {n, plural, one {# estrella más} other {# estrellas más}} para abrir el Nivel {level}."
+  },
+  "game": {
+    "leave": "Salir", "heading": "Juego de sumar, pregunta {n} de {total}", "question": "Pregunta {n} de {total}", "score": "Puntos: {n}", "points": "puntos",
+    "hint": "Pista", "hintMore": "Otra pista", "hintNone": "No hay más pistas", "hintWorth": "Vale 5 con pista", "worth": "Vale +{n}",
+    "read": "Léamelo", "speak": "¿Cuánto es {sum}?", "plus": "más", "equals": "es igual a", "how": "Toque la respuesta o arrástrela al espacio.", "slot": "Espacio para la respuesta",
+    "choice": "Respuesta {n}", "choiceRight": "Respuesta {n}, correcta", "choiceMine": "Respuesta {n}, la que eligió",
+    "right": "¡Correcto!", "wrong": "Todavía no. {list} son {sum}.", "next": "Siguiente", "run3": "¡3 seguidas!", "run5": "¡5 seguidas!", "run10": "¡Las 10!",
+    "leaveTitle": "¿Salir de este juego?", "leaveBody": "Los puntos de este juego no se guardan.", "stay": "Seguir jugando",
+    "beat": "Supere {n}", "newHigh": "¡Nuevo récord! Ya superó a {name}.", "and": "y",
+    "family": "¡{sum} otra vez! Fíjese: {first} y {second} dan {sum}."
+  },
+  "finish": {
+    "title": "{correct} de {total} correctas",
+    "starsAdded": "{n, plural, one {# estrella ganada} other {# estrellas ganadas}}. Ya tiene {total}.",
+    "zeroStars": "¡Buen intento! Juegue otra vez para ganar estrellas.",
+    "small": "Meta de hoy: {done} de {target}. Racha: {n, plural, one {# día} other {# días}}.",
+    "points": "Usted hizo {n} puntos. ¿Quién puede superarlos?", "pointsAlone": "Usted hizo {n} puntos.",
+    "again": "Jugar otra vez", "home": "Inicio", "passIpad": "Pasar el iPad", "passTitle": "¿Quién juega ahora?", "passLead": "Juega 10 sumas nuevas, igual de difíciles.",
+    "handoff": "¡{name}, supere {n}!", "handoffLead": "10 sumas nuevas, tan difíciles como las de {rival}. Prepárese.",
+    "vsBeat": "¡{name} superó a {rival} por {n}!", "vsClose": "¡Casi! {rival} va ganando por {n}.", "vsTie": "¡Empate a {score}!",
+    "rematch": "Juega otra vez: {name}", "ladder": "Puntajes en este iPad", "pointsN": "{n} puntos"
+  },
+  "a11y": { "pic": "Dibujo de {name}", "rival": "{name}, {n} puntos por superar", "otter": "Nutria Azul" },
+  "wardrobe": {
+    "title": "Ropero", "back": "Inicio", "backLong": "Inicio", "tabs": "Qué cambiar", "face": "Cara", "character": "Personaje", "color": "Color", "extras": "Extras", "pet": "Mascota",
+    "outfit": "Ropa", "skin": "Piel", "hair": "Cabello", "left": "Girar a la izquierda", "right": "Girar a la derecha", "preview": "{name}: {outfit}", "none": "Nada",
+    "o_explorer": "Exploración", "o_wizard": "Magia", "o_astronaut": "Astronauta", "o_pirate": "Pirata", "o_ninja": "Ninja", "o_fairy": "Alas de hada", "o_robot": "Robot", "o_superhero": "Superpoderes", "o_unicorn": "Unicornio", "o_scientist": "Ciencia", "o_dragon": "Dragón", "o_mermaid": "Cola de mar",
+    "x_glasses": "Lentes", "x_bow": "Moño", "x_flower": "Flor", "x_earrings": "Aretes", "x_bandana": "Pañuelo", "x_wand": "Varita", "x_lollipop": "Paleta",
+    "p_kitten": "Gatito", "p_parrot": "Loro", "p_alien": "Extraterrestre", "p_seahorse": "Caballito de mar", "p_foal": "Potrillo unicornio", "p_dino": "Dinosaurio bebé", "p_gummy": "Osito de goma",
+    "colors": "Azul,Rosado,Verde,Anaranjado,Morado,Dorado,Rojo,Verde azulado",
+    "skins": "Muy clara,Clara rosada,Clara,Trigueña clara,Trigueña,Morena dorada,Morena,Morena oscura,Café oscura,Café muy oscura,Crema clara,Trigueña dorada",
+    "hairs": "Negro,Café oscuro,Café,Café claro,Rubio,Rubio oscuro,Arena,Pelirrojo,Rosado,Morado,Turquesa,Verde,Azul,Rosado fuerte,Celeste,Arcoíris",
+    "skinNote": "Robot y Dragón llevan un disfraz completo, así que la piel y casi todo el cabello no se ven."
+  },
+  "face": {
+    "parts": "Parte de la cara", "ready": "Caras", "hair": "Cabello", "eyes": "Ojos", "shape": "Forma", "support": "Apoyos", "filter": "Mostrar", "all": "Todos", "girls": "Niñas", "boys": "Niños",
+    "child": "Cara: cabello {hair}, piel {skin}", "childScarf": "Cara: {scarf}, piel {skin}", "cloth": "Color del velo", "eyeColor": "Color de ojos", "lashes": "Pestañas", "brow": "Cejas", "head": "Forma de la cara", "nose": "Nariz", "freckles": "Pecas",
+    "hearing": "Audición", "moving": "Cómo se mueve", "chair": "Silla de ruedas", "walk": "A pie",
+    "styles": "Corto,Mediano,Largo,Rizado,Ondulado,Trenzas,Cola de caballo,Dos colas,Chongo,Afro,En picos,Mohicano,Dos chongos,Lado rapado,Rastas,Corto rizado,Trenzas pegadas,Velo",
+    "tints": "Negro,Café oscuro,Café,Café claro,Verde olivo,Verde,Azul,Gris,Morado,Turquesa",
+    "heads": "Redonda,Ovalada,Corazón,Cuadrada", "noses": "Botón,Ancha,Larga", "brows": "Finas,Medianas,Gruesas", "aids": "Nada,Audífonos,Implantes cocleares", "eyeShapes": "Redondos,Almendrados,Caídos,Grandes,Angostos,Brillantes,Altos"
+  },
+  "social": {
+    "code": {
+      "title": "Revise su correo", "lead": "Enviamos un código de 6 dígitos a {email}.", "leadList": "Si {email} está en la lista de familias, le llegará un código de 6 dígitos.", "label": "Código de 6 dígitos", "go": "Continuar",
+      "wrong": "Ese código no funcionó. Revíselo o pida uno nuevo.", "short": "Escriba los 6 dígitos del código.", "failed": "El código no se revisó. Revise el internet e intente de nuevo.",
+      "sendFailed": "El código no se envió. Revise el internet y envíelo otra vez.", "resend": "Enviar un código nuevo", "resendWait": "Código nuevo en {n} s", "resent": "Código nuevo enviado.", "notSaved": "Este iPad no puede guardar un PIN. Apague la navegación privada e intente de nuevo.", "left": "Salió de esta página antes de tiempo. Pida un código nuevo para elegir el PIN.",
+      "sendTitle": "Elija un PIN", "sendLead": "Le enviaremos un código de 6 dígitos a {email}. Escríbalo aquí y luego elija 4 números.", "send": "Enviar mi código",
+      "for": { "sign-in": "Para iniciar sesión en este iPad", "new-pin": "Para elegir un PIN nuevo" }
+    },
+    "pin": {
+      "title": "PIN del adulto", "lead": "Escriba su PIN de 4 dígitos.", "typed": "{n} de 4 dígitos escritos", "delete": "Borrar el último dígito",
+      "wrong": "Ese PIN no es correcto. {n, plural, one {Le queda # intento} other {Le quedan # intentos}}.", "wait": "Demasiados intentos. Intente de nuevo en {time}.", "forgot": "¿Olvidó su PIN?",
+      "newTitle": "Elija un PIN de 4 dígitos", "newLead": "Elija uno que su hijo o hija no conozca.", "repeat": "Escríbalo otra vez", "repeatLead": "Los mismos 4 dígitos.",
+      "easy": "Muy fácil de adivinar. Elija otro.", "noMatch": "No coinciden. Empiece de nuevo.", "offline": "El PIN no se guardó. Revise el internet e intente de nuevo.", "notSaved": "El PIN no se guardó. Apague la navegación privada e intente de nuevo."
+    },
+    "add": {
+      "title": "Jugador nuevo", "lead": "Elija una cara y un personaje. El apodo se crea solo, así no se usan nombres reales.", "pick": "Personaje", "another": "Otro apodo", "save": "Agregar a {name}",
+      "notSaved": "No se agregó el jugador. Apague la navegación privada e intente de nuevo.",
+      "fullTitle": "Este iPad está lleno", "fullLead": "Ya tiene {n} jugadores.", "toWho": "Ir a ¿Quién va a jugar?"
+    },
+    "grown": {
+      "title": "Adultos", "signedIn": "Sesión iniciada como {email}", "needsCode": "Pide un código por correo", "add": "Agregar jugador", "switch": "Cambiar jugador", "settings": "Idioma y sonido",
+      "report": "Informe de {name}", "learning": "Qué practica {name}", "changePin": "Cambiar el PIN", "done": "Listo", "signOut": "Cerrar sesión en este iPad",
+      "said": { "pinSaved": "PIN guardado." }
+    }
+  }
+}

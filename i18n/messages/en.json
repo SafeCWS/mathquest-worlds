@@ -321,10 +321,10 @@
       "exportDescription": "Download all progress data as a JSON file.",
       "downloadData": "Download Data",
       "dangerZone": "Danger Zone",
-      "resetDescription": "Reset all progress. This action cannot be undone.",
-      "resetAll": "Reset All Progress",
-      "resetConfirm": "Are you sure? This will delete ALL progress, characters, and achievements.",
-      "resetYes": "Yes, Reset Everything",
+      "resetDescription": "Start again from zero. It cannot be undone.",
+      "resetAll": "Reset Progress",
+      "resetConfirm": "This clears the stars, streak, daily goal, levels, worlds and play history of {name}. It cannot be undone. Times tables, prizes already won, the nickname and the look stay. Other players are not changed.",
+      "resetYes": "Yes, Clear It",
       "resetCancel": "Cancel"
     }
   },

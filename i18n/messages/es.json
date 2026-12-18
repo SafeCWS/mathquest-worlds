@@ -310,10 +310,10 @@
       "exportDescription": "Descarga todos los datos de progreso como archivo JSON.",
       "downloadData": "Descargar datos",
       "dangerZone": "Zona peligrosa",
-      "resetDescription": "Borra todo el progreso. Esta acción no se puede deshacer.",
-      "resetAll": "Borrar todo el progreso",
-      "resetConfirm": "¿Estás seguro? Esto borrará TODO el progreso, los personajes y los logros.",
-      "resetYes": "Sí, borrar todo",
+      "resetDescription": "Empieza otra vez desde cero. No se puede deshacer.",
+      "resetAll": "Borrar el progreso",
+      "resetConfirm": "Esto borra las estrellas, la racha, la meta del día, los niveles, los mundos y el historial de juego de {name}. No se puede deshacer. Las tablas de multiplicar, los premios ya ganados, el apodo y la ropa se quedan. Los otros jugadores no cambian.",
+      "resetYes": "Sí, borrarlo",
       "resetCancel": "Cancelar"
     }
   },

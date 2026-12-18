@@ -5,6 +5,8 @@ import { useState, useEffect } from 'react'
 import { useGamePreferencesStore, MathOperation, GameStyle } from '@/lib/stores/gamePreferencesStore'
 import { GameType } from '@/lib/constants/levels'
 import { getWorldThemedGames } from '@/lib/utils/worldGameTypes'
+import { drawNew, questionKey } from '@/lib/games/noRepeat'
+import { lastGame, rememberGame } from '@/lib/games/sums'
 
 // Re-export GameType for convenience
 export type { GameType }
@@ -117,7 +119,7 @@ function getWorldEmoji(worldId: string): string {
 }
 
 // Track used emojis to avoid repetition within a game session
-let usedEmojisInSession: Set<string> = new Set()
+const usedEmojisInSession: Set<string> = new Set()
 
 // Get unique emoji for world (avoids repeats)
 function getUniqueWorldEmoji(worldId: string): string {
@@ -141,14 +143,12 @@ function getUniqueWorldEmoji(worldId: string): string {
 // Generate a single question
 function generateQuestion(
   operation: MathOperation,
-  worldId: string,
+  emoji: string,
   gameType: GameType,
   difficulty: 'easy' | 'medium' | 'hard' = 'easy',
-  questionIndex: number
+  questionIndex: number,
+  smallestAddend: number = 1
 ): ShuffledQuestion {
-  // Get unique emoji to avoid repetition
-  const emoji = getUniqueWorldEmoji(worldId)
-
   // Difficulty ranges
   const ranges = {
     easy: { min: 1, max: 10 },
@@ -170,8 +170,8 @@ function generateQuestion(
 
     case 'addition':
       // Keep both numbers reasonable for the difficulty
-      num1 = Math.floor(Math.random() * (range.max / 2)) + 1
-      num2 = Math.floor(Math.random() * (range.max / 2)) + 1
+      num1 = Math.floor(Math.random() * (range.max / 2 - smallestAddend + 1)) + smallestAddend
+      num2 = Math.floor(Math.random() * (range.max / 2 - smallestAddend + 1)) + smallestAddend
       answer = num1 + num2
       question = `${num1} ${emoji} + ${num2} ${emoji} = ?`
       break
@@ -231,16 +231,22 @@ function generateQuestion(
 }
 
 // MAIN EXPORT: Generate a shuffled game sequence
+// `onlyOperations`: the sums a level teaches, instead of the ones the child picked. Nothing is saved.
 export function generateShuffledSequence(
   worldId: string,
   questionCount: number = 7,
-  difficulty: 'easy' | 'medium' | 'hard' = 'easy'
+  difficulty: 'easy' | 'medium' | 'hard' = 'easy',
+  onlyOperations?: MathOperation[]
 ): ShuffledQuestion[] {
   // Reset session emoji tracking
   usedEmojisInSession.clear()
 
   // Get user preferences
-  const { operations, gameStyle } = useGamePreferencesStore.getState()
+  const { operations: picked, gameStyle } = useGamePreferencesStore.getState()
+  const forLevel = !!onlyOperations?.length
+  const operations = forLevel ? onlyOperations : picked
+  // Every game of Level 4, Big Numbers, starts at 10 (lib/constants/levels.ts): 10 to 25 each, never 3 + 4.
+  const smallestAddend = forLevel && difficulty === 'hard' ? 10 : 1
 
   // Get available game types based on world + style preference (world-aware!)
   const availableGames = getGamesForWorld(worldId, gameStyle)
@@ -260,6 +266,8 @@ export function generateShuffledSequence(
   // Generate questions, avoiding consecutive same game types
   const questions: ShuffledQuestion[] = []
   let lastGameType: GameType | null = null
+  const inThisGame = new Set<string>()
+  const inLastGame = new Set(lastGame())
 
   for (let i = 0; i < questionCount; i++) {
     // Find next combination that's different from last game type
@@ -273,18 +281,19 @@ export function generateShuffledSequence(
       }
     }
 
-    const question = generateQuestion(
-      combo.operation,
-      worldId,
-      combo.gameType,
-      difficulty,
-      i
+    const emoji = getUniqueWorldEmoji(worldId) // picked once, so drawing again does not use them up
+    const question = drawNew(
+      () => generateQuestion(combo.operation, emoji, combo.gameType, difficulty, i, smallestAddend),
+      (q) => questionKey(q.operation, q.num1, q.num2),
+      inThisGame,
+      inLastGame
     )
 
     questions.push(question)
     lastGameType = combo.gameType
   }
 
+  rememberGame([...inThisGame])
   return questions
 }
 

@@ -4,7 +4,7 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import { MULTIPLICATION_TABLES } from '@/lib/constants/multiplicationTables'
-import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { generateWrongAnswers, shuffleAnswers } from '@/lib/utils/multiplicationDifficulty'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { speak } from '@/lib/sounds/speechUtils'
@@ -90,7 +90,7 @@ export default function TimesTableChart({ tableNumber }: TimesTableChartProps) {
   const [feedbackCorrect, setFeedbackCorrect] = useState(false)
   const [gameComplete, setGameComplete] = useState(false)
   const [showFunFact, setShowFunFact] = useState(false)
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { isLocked, triggerCooldown } = useInteractionCooldown()
   // Spoken name for the table's chosen emoji ("balloons" not "things").
@@ -459,7 +459,7 @@ export default function TimesTableChart({ tableNumber }: TimesTableChartProps) {
                        border-4 border-white/30 min-h-[56px]"
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.95 }}
-            onClick={handlePlayAgain}
+            onClick={() => { newGame(); handlePlayAgain() }}
           >
             Play Again!
           </motion.button>

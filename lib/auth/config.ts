@@ -21,14 +21,20 @@ export const authConfig = {
     // SIMPLE_AUTH_USERS must end it on their next request. Returning null
     // makes Auth.js clear the session cookie. Runs in the Edge middleware and
     // in the Node handlers alike (this config is spread into auth.ts).
-    async jwt({ token }) {
+    async jwt({ token, user, trigger }) {
       const email = normalizeEmail(token?.email)
       if (!email || !currentAllowlist().has(email)) return null
+      // When the emailed code was typed, and what for (see freshSignIn.ts). `user` is only there at the
+      // sign-in itself: later visits and a client's session update can never change either.
+      if (user && (trigger === 'signIn' || trigger === 'signUp')) {
+        const { purpose, turn } = user as { purpose?: unknown; turn?: unknown }
+        return { ...token, codeAt: Date.now(), ...(purpose === 'new-pin' ? { purpose, turn } : { purpose: 'sign-in', turn: undefined }) }
+      }
       return token
     },
     async session({ session, token }) {
       if (token.email) session.user.email = token.email
-      return session
+      return typeof token.codeAt === 'number' ? { ...session, codeAt: token.codeAt, purpose: token.purpose, turn: token.turn } : session
     },
   },
   session: { strategy: 'jwt', maxAge: SESSION_MAX_AGE_SEC },

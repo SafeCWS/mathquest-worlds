@@ -4,7 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
 import { getRandomFacts, MultiplicationFact } from '@/lib/constants/multiplicationTables'
-import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { shuffleAnswers } from '@/lib/utils/multiplicationDifficulty'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { CelebrationOverlay, useCelebration } from '@/components/game/CelebrationOverlay'
@@ -62,7 +62,7 @@ export default function MemoryCards({ tableNumber }: MemoryCardsProps) {
   const [isChecking, setIsChecking] = useState(false)
   const [gameComplete, setGameComplete] = useState(false)
   const [mismatchMessage, setMismatchMessage] = useState<string | null>(null)
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const emoji = useTableEmoji(tableNumber)
@@ -292,7 +292,7 @@ export default function MemoryCards({ tableNumber }: MemoryCardsProps) {
                          border-4 border-white/30 min-h-[48px]"
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
-              onClick={handlePlayAgain}
+              onClick={() => { newGame(); handlePlayAgain() }}
             >
               Play Again!
             </motion.button>

@@ -4,12 +4,13 @@ import { useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { ParentGate } from '@/components/parent/ParentGate'
 import { LanguageToggle } from '@/components/LanguageToggle'
 import { useAnalyticsStore } from '@/lib/stores/analyticsStore'
 import { useProgressStore } from '@/lib/stores/progressStore'
 import { useWorldStore } from '@/lib/stores/worldStore'
 import { useCharacterStore } from '@/lib/stores/characterStore'
+import { useLookStore } from '@/lib/players/look'
+import { Me3D, useMyName } from '@/components/Me3D'
 import { WORLDS, getWorldById } from '@/lib/constants/worlds'
 import { LEVELS } from '@/lib/constants/levels'
 import { LOCALE_BCP47, type Locale } from '@/i18n/config'
@@ -31,30 +32,22 @@ function formatDate(dateStr: string, locale: string): string {
 
 type TabType = 'overview' | 'skills' | 'worlds' | 'activity' | 'settings'
 
+/** Opens only behind the grown-up PIN: see layout.tsx. */
 export default function ParentDashboard() {
   const router = useRouter()
   const t = useTranslations('parent')
   const tCommon = useTranslations('common')
   const tMascot = useTranslations('mascot')
   const locale = useLocale()
-  const [authenticated, setAuthenticated] = useState(false)
   const [activeTab, setActiveTab] = useState<TabType>('overview')
   const [showResetConfirm, setShowResetConfirm] = useState(false)
-  const [newPin, setNewPin] = useState('')
-  const [pinError, setPinError] = useState('')
 
-  // Phase 4 yokoten cleanup: replace dead `mounted` flag with the
-  // characterStore hydration gate. Auth gate (ParentGate) takes seconds
-  // anyway, so hydration is realistically done before render — but we
-  // still gate the loading return on `_hasHydrated` so the first frame
-  // doesn't flash "0 stars / no sessions" against a returning-parent's
-  // real numbers. Note: hasCreatedCharacter check NOT used here because
-  // a parent should still be able to view the dashboard even on a fresh
-  // install (they may have just set up the device for a kid).
-  const { _hasHydrated, characterName, hasCreatedCharacter, resetCharacter } = useCharacterStore()
-  const { totalStars, currentStreak, longestStreak, diagnosticResult, skillLevel, moduleProgress, resetProgress } = useProgressStore()
+  // The save has to be loaded first, or the page would flash "0 stars".
+  const myName = useMyName()
+  const resetCharacter = useCharacterStore((s) => s.resetCharacter)
+  const { _hasHydrated, totalStars, currentStreak, longestStreak, diagnosticResult, skillLevel, moduleProgress, resetProgress } = useProgressStore()
   const { worldProgress, resetWorldProgress } = useWorldStore()
-  const { totalTimePlayedMs, totalSessions, worldStats, operationStats, getWeeklyPlayTime, getStrengths, getAreasForPractice, getAccuracyTrend, getRecentSessions, setParentPin, exportData, resetAllAnalytics } = useAnalyticsStore()
+  const { totalTimePlayedMs, totalSessions, worldStats, operationStats, getWeeklyPlayTime, getStrengths, getAreasForPractice, getAccuracyTrend, getRecentSessions, exportData, resetAllAnalytics } = useAnalyticsStore()
 
   const handleExportData = useCallback(() => {
     const data = exportData()
@@ -69,29 +62,17 @@ export default function ParentDashboard() {
     URL.revokeObjectURL(url)
   }, [exportData])
 
-  const handlePinChange = useCallback(() => {
-    if (!/^\d{4}$/.test(newPin)) {
-      setPinError(t('settings.pinFourDigits'))
-      return
-    }
-    setParentPin(newPin)
-    setNewPin('')
-    setPinError('')
-    alert(t('settings.pinUpdated'))
-  }, [newPin, setParentPin, t])
-
   const handleResetAll = useCallback(() => {
     resetProgress()
     resetWorldProgress()
     resetAllAnalytics()
+    useLookStore.getState().dress({}) // the look stays: save it before the old character it may still come from is cleared
     resetCharacter()
     setShowResetConfirm(false)
     router.push('/')
   }, [resetProgress, resetWorldProgress, resetAllAnalytics, resetCharacter, router])
 
   if (!_hasHydrated) return <div className="min-h-screen bg-slate-100 flex items-center justify-center"><div className="text-4xl animate-pulse">{tCommon('loading')}</div></div>
-
-  if (!authenticated) return <ParentGate onSuccess={() => setAuthenticated(true)} onCancel={() => router.push('/')} />
 
   const weeklyTime = getWeeklyPlayTime()
   // Store returns raw operation IDs ('addition', 'counting', …) so it stays
@@ -130,11 +111,9 @@ export default function ParentDashboard() {
       <div className="max-w-4xl mx-auto px-4 py-6">
         <div className="bg-white rounded-xl shadow-sm mb-6 p-4">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-400 to-purple-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
-              {(characterName || 'A')[0].toUpperCase()}
-            </div>
+            <Me3D size={64} head />
             <div>
-              <h2 className="text-2xl font-bold text-slate-800">{characterName || tMascot('fallbackName')}</h2>
+              <h2 className="text-2xl font-bold text-slate-800">{myName || tMascot('fallbackName')}</h2>
               <p className="text-slate-500">{t('skillLevel')} <span className="font-medium capitalize text-slate-700">{t(`skillLevels.${skillLevel}`)}</span></p>
             </div>
           </div>
@@ -358,14 +337,6 @@ export default function ParentDashboard() {
           {activeTab === 'settings' && (
             <motion.div key="settings" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="space-y-4">
               <div className="bg-white rounded-xl p-6 shadow-sm">
-                <h3 className="text-lg font-semibold text-slate-800 mb-4">{t('settings.changePin')}</h3>
-                <div className="flex gap-3">
-                  <input type="text" inputMode="numeric" maxLength={4} value={newPin} onChange={(e) => { setNewPin(e.target.value.replace(/\D/g, '')); setPinError('') }} placeholder={t('settings.newPinPlaceholder')} className="flex-1 px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" />
-                  <button onClick={handlePinChange} className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">{t('settings.update')}</button>
-                </div>
-                {pinError && <p className="text-red-500 text-sm mt-2">{pinError}</p>}
-              </div>
-              <div className="bg-white rounded-xl p-6 shadow-sm">
                 <h3 className="text-lg font-semibold text-slate-800 mb-4">{t('settings.exportData')}</h3>
                 <p className="text-slate-600 mb-4">{t('settings.exportDescription')}</p>
                 <button onClick={handleExportData} className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">{t('settings.downloadData')}</button>
@@ -377,7 +348,7 @@ export default function ParentDashboard() {
                   <button onClick={() => setShowResetConfirm(true)} className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">{t('settings.resetAll')}</button>
                 ) : (
                   <div className="bg-red-50 rounded-lg p-4">
-                    <p className="text-red-800 font-medium mb-3">{t('settings.resetConfirm')}</p>
+                    <p className="text-red-800 font-medium mb-3">{t('settings.resetConfirm', { name: myName || tMascot('fallbackName') })}</p>
                     <div className="flex gap-3">
                       <button onClick={handleResetAll} className="px-6 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">{t('settings.resetYes')}</button>
                       <button onClick={() => setShowResetConfirm(false)} className="px-6 py-2 bg-slate-200 text-slate-700 rounded-lg hover:bg-slate-300">{t('settings.resetCancel')}</button>

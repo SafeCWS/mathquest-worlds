@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { motion, AnimatePresence } from 'motion/react'
 import Link from 'next/link'
-import { useMultiplicationStore } from '@/lib/stores/multiplicationStore'
+import { useTableGame } from './useTableGame'
 import { sounds } from '@/lib/sounds/webAudioSounds'
 import { speak } from '@/lib/sounds/speechUtils'
 import { useInteractionCooldown } from '@/lib/hooks/useInteractionCooldown'
@@ -167,7 +167,7 @@ function Finger({
 
 export default function FingerTrick() {
   // -- Store & celebrations --
-  const recordModeScore = useMultiplicationStore(s => s.recordModeScore)
+  const { recordModeScore, newGame } = useTableGame()
   const { celebration, showCelebration, dismissCelebration } = useCelebration()
   const { isLocked, triggerCooldown } = useInteractionCooldown(600)
 
@@ -791,7 +791,7 @@ export default function FingerTrick() {
                            border-4 border-white/30 min-h-[48px]"
                 whileHover={{ scale: 1.05 }}
                 whileTap={{ scale: 0.95 }}
-                onClick={handlePlayAgain}
+                onClick={() => { newGame(); handlePlayAgain() }}
               >
                 Play Again!
               </motion.button>

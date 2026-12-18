@@ -1,12 +1,10 @@
 'use client'
 
-import { useEffect } from 'react'
 import { motion } from 'motion/react'
 import { useRouter } from 'next/navigation'
-import { useCharacterStore } from '@/lib/stores/characterStore'
 import { useProgressStore } from '@/lib/stores/progressStore'
 import { useWorldStore } from '@/lib/stores/worldStore'
-import { CharacterPreview } from '@/components/character-creator/CharacterPreview'
+import { Me3D, useMyName } from '@/components/Me3D'
 import { XPProgressBar } from '@/components/progress/XPProgressBar'
 import { SkillBadge } from '@/components/progress/SkillBadge'
 import { WorldProgressRing } from '@/components/progress/WorldProgressRing'
@@ -17,12 +15,9 @@ import { WORLDS } from '@/lib/constants/worlds'
 export default function ProgressPage() {
   const router = useRouter()
 
-  // Phase 4 yokoten of Step F (worldId page): gate routing + render on
-  // _hasHydrated. Without this, the first render sees hasCreatedCharacter
-  // = false (default Zustand state) and bounces returning kids back to
-  // "/" before the persisted save loads — silent lockout from /progress.
-  const { _hasHydrated, characterName, hasCreatedCharacter } = useCharacterStore()
+  const myName = useMyName()
   const {
+    _hasHydrated,
     totalStars,
     currentStreak,
     longestStreak,
@@ -34,14 +29,7 @@ export default function ProgressPage() {
   } = useProgressStore()
   const { worldProgress, unlockedWorlds } = useWorldStore()
 
-  useEffect(() => {
-    if (!_hasHydrated) return
-    if (!hasCreatedCharacter) {
-      router.push('/')
-    }
-  }, [_hasHydrated, hasCreatedCharacter, router])
-
-  if (!_hasHydrated || !hasCreatedCharacter) {
+  if (!_hasHydrated) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-6xl animate-pulse">📊</div>
@@ -98,7 +86,7 @@ export default function ProgressPage() {
           >
             <div className="flex items-start gap-6">
               <div className="relative">
-                <CharacterPreview size="large" animate showPet />
+                <Me3D size={180} />
                 {currentStreak >= 3 && (
                   <motion.div
                     className="absolute -top-2 -right-2 text-3xl"
@@ -111,7 +99,7 @@ export default function ProgressPage() {
               </div>
               <div className="flex-1">
                 <h2 className="text-3xl font-bold text-gray-800 mb-2">
-                  {characterName || 'Adventurer'}
+                  {myName}
                 </h2>
                 <div className="flex items-center gap-3 mb-4">
                   {currentStreak > 0 && (

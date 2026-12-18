@@ -19,6 +19,9 @@ export const LOCALE_BCP47: Record<Locale, string> = {
   es: 'es-ES',
 }
 
+// Voices are looked up by region. es-MX is the most common Latin American voice on an iPad.
+export const SPEECH_LANG: Record<Locale, string> = { en: 'en-US', es: 'es-MX' }
+
 export function isLocale(value: string | undefined | null): value is Locale {
   return typeof value === 'string' && (locales as readonly string[]).includes(value)
 }
