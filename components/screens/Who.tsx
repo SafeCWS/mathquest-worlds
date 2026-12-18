@@ -1,10 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { signOut } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import { Bar, Btn, Icon, Lang, Pic, useName, useSize } from '@/components/ui'
+import { Bar, Icon, Lang, Pic, useName, useSize } from '@/components/ui'
 import { playerCard } from '@/lib/players/card'
 import { switchPlayer } from '@/lib/players/players'
 import { usePlayers } from '@/lib/players/usePlayers'
@@ -16,7 +15,7 @@ export function Who() {
   const router = useRouter()
   const name = useName()
   const phone = useSize() === 'phone'
-  const { players } = usePlayers()
+  const { players, current } = usePlayers()
   const [failed, setFailed] = useState<'notSaved' | 'unsaved' | ''>('')
   return (
     <main className="flat" data-world="jungle">
@@ -29,7 +28,10 @@ export function Who() {
             const card = playerCard(p)
             return (
               <button key={p.id} type="button" className="face" data-testid={`face-${p.id}`} onPointerDown={() => sounds.resume()}
-                onClick={() => { sounds.playPop(); const r = switchPlayer(p.id); setFailed(r.ok ? '' : r.reason === 'unsaved' ? 'unsaved' : 'notSaved') }}>
+                onClick={() => {
+                  sounds.playPop()
+                  if (p.id === current?.id) return router.push('/') // already playing: nothing to save, even when storage is blocked or full
+                  const r = switchPlayer(p.id); setFailed(r.ok ? '' : r.reason === 'unsaved' ? 'unsaved' : 'notSaved') }}>
                 <Pic who={card} size={phone ? 112 : 160} head /><b>{name(p)}</b><span className="num">{t('level', { n: card.level })} · {tc('starsN', { n: card.stars })}</span>
               </button>
             )
@@ -38,9 +40,7 @@ export function Who() {
             <i><Icon name="plus" size={48} /></i><b>{t('addPlayer')}</b><span><Icon name="lock" size={16} /> {t('grownUps')}</span>
           </button>
         </div>
-        {failed && <p className="line line--try" role="alert" data-testid="who-failed"><span>{t(failed)}</span></p>}
-        <Btn kind="quiet" onClick={() => void signOut({ redirectTo: '/login' })} data-testid="signout">{t('signOut')}</Btn>
-      </div>
+        {failed && <p className="line line--try" role="alert" data-testid="who-failed"><span>{t(failed)}</span></p>}      </div>
     </main>
   )
 }

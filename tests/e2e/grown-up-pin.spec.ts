@@ -178,7 +178,7 @@ test.describe('the first sign-in', () => {
 
 test('with a PIN set and no internet right after the sign-in, the code still cannot replace it', async ({ page }) => {
   test.setTimeout(150_000)
-  await page.goto('/who')
+  await unlock(page) // signing out is in the grown-ups menu only
   const before = await savedPin(page)
   expect(before).not.toBeNull()
   await page.getByTestId('signout').click()
@@ -211,7 +211,7 @@ test('the fourth digit typed just before the iPad sleeps does not open the area 
 
 test('with a PIN set, a new sign-in cannot replace it', async ({ page }) => {
   test.setTimeout(150_000)
-  await page.goto('/who')
+  await unlock(page) // signing out is in the grown-ups menu only
   const before = await savedPin(page)
   expect(before).not.toBeNull()
   await page.getByTestId('signout').click()
